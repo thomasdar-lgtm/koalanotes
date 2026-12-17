@@ -1,0 +1,79 @@
+package com.koala.koalanotes
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class ModelTest {
+    private fun n(id: String = "n1") = Note(id, "uidT")
+    private val liste = n().copy(liste = true, items = listOf(Item("a", "Lait", false, 1.0), Item("b", "Pain", false, 2.0)))
+
+    @Test fun uneNoteEstPriveeParDefaut() = assertFalse(n().partage)
+
+    @Test fun allerRetourFirestore() {
+        val x = liste.copy(titre = "Courses", tags = listOf("maison"), couleur = 3, partage = true, epingle = true, majLe = 5)
+        assertEquals(x, Note.fromMap("n1", x.toMap()))
+    }
+
+    @Test fun partageAbsentOuInvalideResteP() {
+        assertFalse(Note.fromMap("x", mapOf("owner" to "u"))!!.partage)
+        assertFalse(Note.fromMap("x", mapOf("owner" to "u", "partage" to "oui"))!!.partage)
+    }
+
+    @Test fun differencesNEnvoieQueLeNecessaire() {
+        val d = differences(liste, liste.copy(items = listOf(Item("a", "Lait", true, 1.0), Item("c", "Œufs", false, 3.0))))
+        assertEquals(setOf("items.a.f", "items.b", "items.c"), d.keys)
+        assertSame(Effacer, d["items.b"])
+        assertTrue(differences(liste, liste.copy(majLe = 99)).isEmpty())
+    }
+
+    @Test fun fusionCochageSimultane() {
+        val moi = liste.copy(items = liste.items.map { if (it.id == "a") it.copy(fait = true) else it })
+        val elle = liste.copy(items = liste.items.map { if (it.id == "b") it.copy(fait = true) else it } + Item("c", "Œufs", false, 3.0), titre = "Courses")
+        val f = fusion(liste, moi, elle)
+        assertEquals(listOf(true, true, false), f.items.map { it.fait }); assertEquals("Courses", f.titre)
+    }
+
+    @Test fun fusionGardeCeQueJEcris() {
+        val f = fusion(n().copy(texte = "a"), n().copy(texte = "ab"), n().copy(texte = "a", titre = "T"))
+        assertEquals("ab", f.texte); assertEquals("T", f.titre)
+    }
+
+    @Test fun fusionSuppression() {
+        val f = fusion(liste, liste.copy(items = liste.items.drop(1)), liste)
+        assertEquals(listOf("b"), f.items.map { it.id })
+    }
+
+    @Test fun entreeCreeUnArticleAuBonEndroit() {
+        val (r, f) = saisirItem(liste, "a", "Lait\nBeurre")
+        assertEquals(listOf("Lait", "Beurre", "Pain"), r.items.map { it.texte }); assertEquals(r.items[1].id, f)
+        val (c, _) = saisirItem(liste, "b", "Pain\nA\nB\nC")
+        assertEquals(listOf("Lait", "Pain", "A", "B", "C"), c.items.map { it.texte })
+    }
+
+    @Test fun texteVersListeEtRetour() {
+        val x = basculerListe(n().copy(texte = "Lait\n\nPain"))
+        assertEquals(listOf("Lait", "Pain"), x.items.map { it.texte }); assertTrue(x.liste)
+        val y = basculerListe(x.copy(items = x.items.mapIndexed { i, it -> it.copy(fait = i == 0) }))
+        assertEquals("✓ Lait\nPain", y.texte); assertTrue(basculerListe(y).items[0].fait)
+    }
+
+    @Test fun rechercheSansAccents() {
+        val x = n().copy(titre = "Idées cadeaux Noël", texte = "Écharpe, cœur en chocolat", tags = listOf("Fêtes"))
+        listOf("noel", "IDEES", "écharpe noël", "coeur", "fetes").forEach { assertTrue(it, correspond(x, it)) }
+        assertFalse(correspond(x, "noel voiture"))
+    }
+
+    @Test fun triEtFiltres() {
+        val l = listOf(n("1").copy(majLe = 1), n("2").copy(majLe = 2, partage = true), n("3").copy(majLe = 0, epingle = true, tags = listOf("x")), n("4").copy(corbeille = 9))
+        assertEquals(listOf("3", "2", "1"), visibles(l, Filtre.Toutes, "").map { it.id })
+        assertEquals(listOf("2"), visibles(l, Filtre.Partagees, "").map { it.id })
+        assertEquals(listOf("3", "1"), visibles(l, Filtre.Privees, "").map { it.id })
+        assertEquals(listOf("3"), visibles(l, Filtre.Tag("x"), "").map { it.id })
+    }
+
+    @Test fun leWidgetCacheLesPrivees() {
+        val l = listOf(n("1").copy(titre = "Cadeaux Cindy"), n("2").copy(titre = "Courses", partage = true))
+        assertEquals(listOf("Courses"), lignesWidget(l, false).map { it.titre })
+        assertEquals(2, lignesWidget(l, true).size)
+    }
+}

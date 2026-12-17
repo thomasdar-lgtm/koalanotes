@@ -1,0 +1,116 @@
+package com.koala.koalanotes
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "fr-w360dp-h780dp-xxhdpi")
+class EcransTest {
+    @get:Rule val r = createComposeRule()
+    private val j = System.currentTimeMillis()
+    private fun it(t: String, o: Int, f: Boolean = false) = Item("i$o", t, f, o.toDouble())
+    private val notes = listOf(
+        Note("n1", "T", "thomas", "Idées cadeaux", liste = true, items = listOf(it("Écharpe en laine", 1), it("Coffret de thé", 2), it("Livre de cuisine", 3, true)), couleur = 3, epingle = true, tags = listOf("Noël"), majLe = j),
+        Note("n2", "C", "cindy", "Courses", liste = true, items = (1..9).map { k -> it("Article $k", k) }, couleur = 7, partage = true, majLe = j - 1),
+        Note("n3", "T", "thomas", "", "Penser à rappeler le garage pour la révision de la voiture avant les vacances.", majLe = j - 2),
+        Note("n4", "T", "thomas", "Code du portail", "Demander à Papa", couleur = 1, majLe = j - 3, tags = listOf("maison")),
+    )
+    private val etat = NotesState(true, "T", notes)
+
+    private fun montrer(c: @Composable () -> Unit) = r.setContent { KoalanotesTheme { Surface(Modifier.fillMaxSize(), color = Fond) { c() } } }
+    private fun photo(nom: String) { r.waitForIdle(); r.onAllNodes(isRoot()).onLast().captureRoboImage("build/captures/$nom.png") }
+
+    @Composable private fun accueil(e: NotesState = etat) {
+        HomeScreen(e, Who.THOMAS, UpdateState(), Filtre.Toutes, {}, "", {}, {}, {}, { _, _ -> }, {}, {}, {})
+    }
+
+    @Test fun accueilSombre() { Theme.mode = "sombre"; montrer { accueil() }; photo("1-accueil-sombre") }
+    @Test fun accueilClair() { Theme.mode = "clair"; montrer { accueil() }; photo("2-accueil-clair"); Theme.mode = "sombre" }
+    @Test fun accueilVide() { montrer { accueil(NotesState(true, "T")) }; photo("3-vide") }
+    @Test fun menuAppuiLong() {
+        montrer { accueil() }
+        r.onNodeWithText("Idées cadeaux").performTouchInput { longClick() }
+        r.onNodeWithText("Partager avec Cindy").assertExists()
+        photo("4-menu")
+    }
+    @Test fun reglages() { montrer { ReglagesScreen(Who.THOMAS, UpdateState(), 2, false, {}, {}, { "" }, { 0 }, {}, {}) }; photo("5-reglages") }
+    @Test fun corbeille() { montrer { CorbeilleScreen(notes.map { it.copy(corbeille = j) }, {}, {}, {}) }; photo("6-corbeille") }
+
+    /** Petit serveur simulé, pour vérifier l'enregistrement automatique. */
+    private var serveur by mutableStateOf<Note?>(null)
+    private var ouvert by mutableStateOf(true)
+    private var creations = 0
+    private fun editeur(depart: Note, nouvelle: Boolean) {
+        if (!nouvelle) serveur = depart
+        montrer {
+            if (ouvert) EditorScreen(
+                depart, nouvelle, serveur, Who.THOMAS, true, listOf("Noël", "maison"),
+                { creations++; serveur = it }, { _, b -> serveur = b }, { serveur = null }, {}, { ouvert = false },
+            )
+        }
+    }
+
+    @Test fun ecrireUneNote() {
+        editeur(Note("x", "T", "thomas"), true)
+        r.onNodeWithTag("titre").performTextInput("Essai")
+        r.onNodeWithTag("texte").performTextInput("Bonjour")
+        r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals("Bonjour", serveur!!.texte); assertEquals("Essai", serveur!!.titre)
+        assertFalse(serveur!!.partage)
+        r.onNodeWithTag("texte").performTextInput("!")
+        r.onNodeWithContentDescription("Retour").performClick(); r.waitForIdle()
+        assertTrue("!" in serveur!!.texte); assertEquals(1, creations)
+    }
+
+    @Test fun noteVideNonCreee() {
+        editeur(Note("x", "T", "thomas"), true)
+        r.onNodeWithContentDescription("Retour").performClick(); r.waitForIdle()
+        assertEquals(0, creations)
+    }
+
+    @Test fun partagerDemandeConfirmation() {
+        editeur(notes[0], false)
+        r.onNodeWithText("Privée").performClick(); r.waitForIdle()
+        assertFalse(serveur!!.partage)
+        photo("7-partage")
+        r.onNodeWithText("Partager").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertTrue(serveur!!.partage)
+        r.onNodeWithText("Partagée").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertFalse(serveur!!.partage)
+    }
+
+    @Test fun listeCocherEtEntree() {
+        editeur(notes[0], false)
+        photo("8-liste")
+        r.onNodeWithContentDescription("Cocher Coffret de thé").performClick()
+        r.onAllNodesWithTag("item")[0].performTextReplacement("Écharpe en laine\nBonnet")
+        r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals(listOf("Écharpe en laine", "Bonnet", "Coffret de thé", "Livre de cuisine"), serveur!!.items.map { it.texte })
+        assertTrue(serveur!!.items[2].fait)
+        // Cindy ajoute un article pendant que l'écran est ouvert
+        serveur = serveur!!.copy(items = serveur!!.items + it("Bougie", 9)); r.waitForIdle()
+        r.onNodeWithText("Bougie").assertExists()
+    }
+
+    @Test fun texteEtCouleurs() {
+        editeur(notes[3], false)
+        r.onNodeWithText("Couleur").performClick(); photo("9-texte")
+        r.onNodeWithText("Étiquettes").performClick(); photo("10-etiquettes")
+    }
+}

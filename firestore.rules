@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Les deux seules personnes autorisées (adresses en minuscules)
+    function membre() {
+      return request.auth != null && request.auth.token.email in [
+        "adresse-de-thomas@exemple.fr",
+        "adresse-de-cindy@exemple.fr"
+      ];
+    }
+
+    match /notes/{id} {
+      // Une note privée n'est lisible que par la personne qui l'a créée
+      allow read: if membre()
+        && (resource.data.owner == request.auth.uid || resource.data.partage == true);
+
+      allow create: if membre()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.partage is bool;
+
+      // L'autre peut modifier le contenu d'une note partagée, mais ni la
+      // rendre privée, ni la mettre à la corbeille, ni se l'approprier
+      allow update: if membre()
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.partage is bool
+        && (resource.data.owner == request.auth.uid
+          || (resource.data.partage == true
+            && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['owner', 'partage', 'corbeille', 'auteur'])));
+
+      allow delete: if membre() && resource.data.owner == request.auth.uid;
+    }
+  }
+}

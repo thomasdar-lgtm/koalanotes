@@ -1,0 +1,140 @@
+package com.koala.koalanotes
+
+import android.content.Intent
+import android.graphics.Color.TRANSPARENT
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.delay
+
+sealed interface Screen {
+    data object Accueil : Screen
+    data class Edition(val note: Note, val nouvelle: Boolean) : Screen
+    data object Reglages : Screen
+    data object Corbeille : Screen
+}
+
+class MainActivity : ComponentActivity() {
+    /** Demande venue du widget : (action, id). */
+    private var demande by mutableStateOf<Pair<String, String>?>(null)
+
+    private fun lire(i: Intent?) {
+        val a = i?.getStringExtra("action") ?: return
+        demande = a to i.getStringExtra("id").orEmpty()
+        i.removeExtra("action")
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); lire(intent) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(SystemBarStyle.dark(TRANSPARENT), SystemBarStyle.dark(TRANSPARENT))
+        Theme.charger(this)
+        val crash = java.io.File(filesDir, "crash.txt")
+        val ancien = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            runCatching { crash.writeText("Koalanotes ${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE} · ${Build.MODEL}\n\n" + e.stackTraceToString()) }
+            ancien?.uncaughtException(t, e)
+        }
+        if (crash.exists()) {
+            val texte = runCatching { crash.readText() }.getOrDefault("")
+            setContent { KoalanotesTheme { Surface(Modifier.fillMaxSize(), color = Fond) { CrashScreen(texte) { crash.delete(); recreate() } } } }
+            return
+        }
+        if (savedInstanceState == null) lire(intent)
+        val repo = Repo.get(this)
+        repo.listen()
+        setContent {
+            KoalanotesTheme {
+                val clair = Theme.clair
+                LaunchedEffect(clair) {
+                    val s = if (clair) SystemBarStyle.light(TRANSPARENT, TRANSPARENT) else SystemBarStyle.dark(TRANSPARENT)
+                    this@MainActivity.enableEdgeToEdge(s, s)
+                }
+                Surface(Modifier.fillMaxSize(), color = Fond) { App(repo, demande) { demande = null } }
+            }
+        }
+    }
+}
+
+@Composable
+fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) {
+    var signedIn by remember { mutableStateOf(repo.signedIn) }
+    var moiEtat by remember { mutableStateOf(repo.moi) }
+    if (!signedIn) { LoginScreen(repo) { signedIn = true }; return }
+    val moi = moiEtat
+    if (moi == null) { WhoScreen { repo.moi = it; moiEtat = it }; return }
+
+    val state by repo.state.collectAsState()
+    var screen by remember { mutableStateOf<Screen>(Screen.Accueil) }
+    var filtre by remember { mutableStateOf<Filtre>(Filtre.Toutes) }
+    var recherche by remember { mutableStateOf("") }
+    var jetee by remember { mutableStateOf<Note?>(null) }
+    LaunchedEffect(jetee) { if (jetee != null) { delay(7000); jetee = null } }
+    val upd = remember { UpdateState() }
+    LaunchedEffect(Unit) { upd.info = runCatching { Updater.check() }.getOrNull() }
+
+    fun nouvelle(liste: Boolean) {
+        val n = Note(
+            nouvelId("n"), repo.uid, moi.id, liste = liste, creeLe = System.currentTimeMillis(),
+            items = if (liste) listOf(Item(nouvelId(), ordre = 1.0)) else emptyList(),
+            tags = (filtre as? Filtre.Tag)?.let { listOf(it.nom) } ?: emptyList(),
+        )
+        screen = Screen.Edition(n, true)
+    }
+    fun jeter(n: Note) { repo.modifier(n.copy(corbeille = 0), n.copy(corbeille = System.currentTimeMillis())); jetee = n; screen = Screen.Accueil }
+
+    LaunchedEffect(demande, state.loaded) {
+        when (demande?.first) {
+            "note" -> { nouvelle(false); onDemandeFaite() }
+            "liste" -> { nouvelle(true); onDemandeFaite() }
+            "ouvrir" -> if (state.loaded) {
+                state.actives.firstOrNull { it.id == demande.second }?.let { screen = Screen.Edition(it, false) }
+                onDemandeFaite()
+            }
+        }
+    }
+
+    when (val s = screen) {
+        Screen.Accueil -> {
+            BackHandler(recherche.isNotEmpty() || filtre != Filtre.Toutes) { recherche = ""; filtre = Filtre.Toutes }
+            HomeScreen(
+                state, moi, upd, filtre, { filtre = it }, recherche, { recherche = it },
+                onOuvrir = { screen = Screen.Edition(it, false) }, onNouvelle = { nouvelle(it) },
+                onModifier = { a, b -> repo.modifier(a, b) }, onCorbeille = { jeter(it) },
+                onReglages = { screen = Screen.Reglages }, onRelancer = { repo.relancer() },
+                annuler = jetee?.let { n -> { repo.modifier(n.copy(corbeille = 1), n.copy(corbeille = 0)); jetee = null } },
+            )
+        }
+        is Screen.Edition -> key(s.note.id) {
+            EditorScreen(
+                s.note, s.nouvelle, state.actives.firstOrNull { it.id == s.note.id }, moi, s.note.owner == repo.uid, state.tags,
+                onCreer = { repo.creer(it) }, onModifier = { a, b -> repo.modifier(a, b) }, onSupprimer = { repo.supprimer(it) },
+                onCorbeille = { jeter(it) }, onBack = { if (screen == s) screen = Screen.Accueil },
+            )
+        }
+        Screen.Reglages -> ReglagesScreen(
+            moi, upd, state.corbeille.size, repo.widgetPrivees, { repo.widgetPrivees = it },
+            onCorbeille = { screen = Screen.Corbeille }, onExporter = { repo.exporter() }, onImporter = { repo.importer(it) },
+            onSignOut = { repo.signOut(); moiEtat = null; signedIn = false }, onBack = { screen = Screen.Accueil },
+        )
+        Screen.Corbeille -> CorbeilleScreen(
+            state.corbeille, { repo.modifier(it, it.copy(corbeille = 0)) }, { l -> l.forEach { repo.supprimer(it) } }, { screen = Screen.Reglages },
+        )
+    }
+}
