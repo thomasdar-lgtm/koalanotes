@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -28,6 +30,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -96,7 +99,9 @@ private fun Contenu(ctx: Context, l: List<LigneWidget>) = Column(
 ) {
     Row(GlanceModifier.fillMaxWidth()) {
         Bouton(ctx, "☑ Liste", "liste", Color(0xFF1B2747), Color.White, GlanceModifier.defaultWeight())
-        Spacer(GlanceModifier.width(8.dp))
+        Spacer(GlanceModifier.width(6.dp))
+        Bouton(ctx, "Vocal", "vocal", Color(0xFF1B2747), Color.White, GlanceModifier.defaultWeight(), R.drawable.ic_micro)
+        Spacer(GlanceModifier.width(6.dp))
         Bouton(ctx, "+ Note", "note", Color(0xFFFFCC00), Color(0xFF0B0F1A), GlanceModifier.defaultWeight())
     }
     Spacer(GlanceModifier.height(8.dp))
@@ -117,7 +122,12 @@ private fun Contenu(ctx: Context, l: List<LigneWidget>) = Column(
 }
 
 @Composable
-private fun Bouton(ctx: Context, texte: String, action: String, fond: Color, encre: Color, modifier: GlanceModifier) = Box(
+private fun Bouton(ctx: Context, texte: String, action: String, fond: Color, encre: Color, modifier: GlanceModifier, icone: Int? = null) = Box(
     modifier.height(44.dp).background(fond).cornerRadius(14.dp).clickable(actionStartActivity(ouvrirDepuisWidget(ctx, action))),
     contentAlignment = Alignment.Center,
-) { Text(texte, style = TextStyle(color = cp(encre), fontSize = 15.sp, fontWeight = FontWeight.Bold)) }
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (icone != null) { Image(ImageProvider(icone), null, GlanceModifier.size(18.dp)); Spacer(GlanceModifier.width(4.dp)) }
+        Text(texte, style = TextStyle(color = cp(encre), fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+    }
+}

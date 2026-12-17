@@ -25,6 +25,7 @@ import kotlinx.coroutines.delay
 sealed interface Screen {
     data object Accueil : Screen
     data class Edition(val note: Note, val nouvelle: Boolean) : Screen
+    data object Dictee : Screen
     data object Reglages : Screen
     data object Corbeille : Screen
 }
@@ -103,6 +104,7 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
         when (demande?.first) {
             "note" -> { nouvelle(false); onDemandeFaite() }
             "liste" -> { nouvelle(true); onDemandeFaite() }
+            "vocal" -> { screen = Screen.Dictee; onDemandeFaite() }
             "ouvrir" -> if (state.loaded) {
                 state.actives.firstOrNull { it.id == demande.second }?.let { screen = Screen.Edition(it, false) }
                 onDemandeFaite()
@@ -115,7 +117,7 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
             BackHandler(recherche.isNotEmpty() || filtre != Filtre.Toutes) { recherche = ""; filtre = Filtre.Toutes }
             HomeScreen(
                 state, moi, upd, filtre, { filtre = it }, recherche, { recherche = it },
-                onOuvrir = { screen = Screen.Edition(it, false) }, onNouvelle = { nouvelle(it) },
+                onOuvrir = { screen = Screen.Edition(it, false) }, onNouvelle = { nouvelle(it) }, onVocal = { screen = Screen.Dictee },
                 onModifier = { a, b -> repo.modifier(a, b) }, onCorbeille = { jeter(it) },
                 onReglages = { screen = Screen.Reglages }, onRelancer = { repo.relancer() },
                 annuler = jetee?.let { n -> { repo.modifier(n.copy(corbeille = 1), n.copy(corbeille = 0)); jetee = null } },
@@ -128,6 +130,15 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
                 onCorbeille = { jeter(it) }, onBack = { if (screen == s) screen = Screen.Accueil },
             )
         }
+        Screen.Dictee -> DicteeScreen(
+            onTerminer = { t ->
+                // Enregistrée tout de suite : rien ne se perd si on quitte l'appli
+                val n = Note(nouvelId("n"), repo.uid, moi.id, texte = t, creeLe = System.currentTimeMillis())
+                repo.creer(n)
+                screen = Screen.Edition(n, false)
+            },
+            onAnnuler = { screen = Screen.Accueil },
+        )
         Screen.Reglages -> ReglagesScreen(
             moi, upd, state.corbeille.size, repo.widgetPrivees, { repo.widgetPrivees = it },
             onCorbeille = { screen = Screen.Corbeille }, onExporter = { repo.exporter() }, onImporter = { repo.importer(it) },

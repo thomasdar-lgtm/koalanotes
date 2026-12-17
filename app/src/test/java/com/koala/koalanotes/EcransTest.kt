@@ -39,7 +39,7 @@ class EcransTest {
     private fun photo(nom: String) { r.waitForIdle(); r.onAllNodes(isRoot()).onLast().captureRoboImage("build/captures/$nom.png") }
 
     @Composable private fun accueil(e: NotesState = etat) {
-        HomeScreen(e, Who.THOMAS, UpdateState(), Filtre.Toutes, {}, "", {}, {}, {}, { _, _ -> }, {}, {}, {})
+        HomeScreen(e, Who.THOMAS, UpdateState(), Filtre.Toutes, {}, "", {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
     }
 
     @Test fun accueilSombre() { Theme.mode = "sombre"; montrer { accueil() }; photo("1-accueil-sombre") }
@@ -179,4 +179,6 @@ class EcransTest {
     }
 
     @Test fun accueilAvecSuivi() { montrer { accueil(NotesState(true, "T", listOf(cadeaux) + notes.drop(1))) }; photo("15-accueil-suivi") }
+
+    @Test fun ecranDictee() { montrer { DicteeVue("Penser à réserver le restaurant pour samedi.", "et appeler le", true, null, null, {}, {}, {}) }; photo("16-dictee") }
 }

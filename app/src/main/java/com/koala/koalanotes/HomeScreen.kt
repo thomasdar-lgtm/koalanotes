@@ -59,7 +59,7 @@ fun HomeScreen(
     state: NotesState, moi: Who, upd: UpdateState,
     filtre: Filtre, onFiltre: (Filtre) -> Unit,
     recherche: String, onRecherche: (String) -> Unit,
-    onOuvrir: (Note) -> Unit, onNouvelle: (Boolean) -> Unit,
+    onOuvrir: (Note) -> Unit, onNouvelle: (Boolean) -> Unit, onVocal: () -> Unit,
     onModifier: (Note, Note) -> Unit, onCorbeille: (Note) -> Unit,
     onReglages: () -> Unit, onRelancer: () -> Unit,
     annuler: (() -> Unit)? = null,
@@ -146,6 +146,10 @@ fun HomeScreen(
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GrosBouton("Liste", R.drawable.ic_coche, false, Modifier.weight(1f)) { onNouvelle(true) }
+            Box(
+                Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(Fond3).clickable { onVocal() },
+                contentAlignment = Alignment.Center,
+            ) { Icone(R.drawable.ic_micro, "Note vocale", Encre, 24) }
             GrosBouton("Note", R.drawable.ic_texte, true, Modifier.weight(1f)) { onNouvelle(false) }
         }
     }
