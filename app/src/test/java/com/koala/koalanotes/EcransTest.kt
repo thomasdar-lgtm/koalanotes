@@ -1,12 +1,14 @@
 package com.koala.koalanotes
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -116,5 +118,23 @@ class EcransTest {
         r.onNodeWithContentDescription("Ajouter l'étiquette").performClick()
         r.mainClock.advanceTimeBy(1000); r.waitForIdle()
         assertEquals(listOf("maison", "Noël"), serveur!!.tags)
+    }
+
+    /** Le clavier qui s'ouvre réduit l'écran : le titre ne doit pas bouger. */
+    @Test fun leTitreResteVisibleAvecLeClavier() {
+        var hauteur by mutableStateOf(780)
+        montrer {
+            androidx.compose.foundation.layout.Box(Modifier.requiredHeight(hauteur.dp)) {
+                EditorScreen(Note("x", "T", "thomas"), true, null, Who.THOMAS, true, emptyList(), {}, { _, _ -> }, {}, {}, {})
+            }
+        }
+        val avant = r.onNodeWithTag("titre").getUnclippedBoundsInRoot().top - r.onNodeWithContentDescription("Retour").getUnclippedBoundsInRoot().top
+        r.mainClock.advanceTimeBy(500); r.waitForIdle()
+        r.onNodeWithTag("texte").assertIsFocused()
+        hauteur = 400
+        r.mainClock.advanceTimeBy(1500); r.waitForIdle()
+        val apres = r.onNodeWithTag("titre").getUnclippedBoundsInRoot().top - r.onNodeWithContentDescription("Retour").getUnclippedBoundsInRoot().top
+        photo("11-clavier")
+        assertEquals(avant.value, apres.value, 1f)
     }
 }
