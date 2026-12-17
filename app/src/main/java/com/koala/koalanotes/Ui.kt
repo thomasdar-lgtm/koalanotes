@@ -125,7 +125,7 @@ fun toast(ctx: Context, msg: String) = Toast.makeText(ctx, msg, Toast.LENGTH_LON
 fun Logo(taille: Int = 22) = Row(verticalAlignment = Alignment.CenterVertically) {
     Image(
         painterResource(R.drawable.logo), null,
-        Modifier.size((taille * 1.7f).dp).clip(RoundedCornerShape((taille * 0.4f).dp)).background(Color(0xFF0B2048)),
+        Modifier.size((taille * 2f).dp),
     )
     Spacer(Modifier.width((taille * 0.4f).dp))
     Text(
