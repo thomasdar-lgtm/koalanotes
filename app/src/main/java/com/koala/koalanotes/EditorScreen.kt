@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,11 +55,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -81,6 +85,7 @@ fun EditorScreen(
     onCorbeille: (Note) -> Unit, onBack: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val clavier = LocalSoftwareKeyboardController.current
     var n by remember { mutableStateOf(depart) }
     var base by remember { mutableStateOf(depart) }
     var existe by remember { mutableStateOf(!nouvelle) }
@@ -156,7 +161,30 @@ fun EditorScreen(
             else {
                 val fr = remember { FocusRequester() }
                 LaunchedEffect(focusId) { if (focusId == "texte") { delay(80); runCatching { fr.requestFocus() }; focusId = null } }
-                Champ(n.texte, { n = n.copy(texte = it) }, "Écris ici…", 17.sp, modifier = Modifier.heightIn(min = 320.dp).focusRequester(fr).testTag("texte"))
+                var tv by remember { mutableStateOf(TextFieldValue(n.texte)) }
+                // Texte changé ailleurs (synchro) : on garde le curseur à sa place
+                val affiche = if (tv.text == n.texte) tv else TextFieldValue(n.texte, TextRange(tv.selection.end.coerceAtMost(n.texte.length)))
+                // Le champ garde la hauteur de son texte : plus haut que l'écran, il ferait défiler le titre
+                // à l'ouverture du clavier. C'est la zone autour qui est grande et réagit au toucher.
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = 320.dp).testTag("zone")
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                            tv = TextFieldValue(n.texte, TextRange(n.texte.length))
+                            fr.requestFocus(); clavier?.show()
+                        },
+                ) {
+                    BasicTextField(
+                        affiche, { tv = it; if (it.text != n.texte) n = n.copy(texte = it.text) },
+                        Modifier.fillMaxWidth().focusRequester(fr).testTag("texte"), keyboardOptions = Phrases, cursorBrush = SolidColor(Accent),
+                        textStyle = TextStyle(color = Encre, fontSize = 17.sp, lineHeight = 23.8.sp),
+                        decorationBox = { champ ->
+                            Box {
+                                if (affiche.text.isEmpty()) Text("Écris ici…", color = Doux.copy(alpha = 0.75f), fontSize = 17.sp, lineHeight = 23.8.sp)
+                                champ()
+                            }
+                        },
+                    )
+                }
             }
             if (n.tags.isNotEmpty()) FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 n.tags.forEach { t ->

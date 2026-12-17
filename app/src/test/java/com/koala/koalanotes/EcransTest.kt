@@ -137,4 +137,13 @@ class EcransTest {
         photo("11-clavier")
         assertEquals(avant.value, apres.value, 1f)
     }
+
+    @Test fun toucherSousLeTexteEcritALaFin() {
+        editeur(notes[3], false)
+        r.onNodeWithTag("zone").performTouchInput { click(bottomCenter - androidx.compose.ui.geometry.Offset(0f, 20f)) }
+        r.onNodeWithTag("texte").assertIsFocused()
+        r.onNodeWithTag("texte").performTextInput(" !")
+        r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals("Demander à Papa !", serveur!!.texte)
+    }
 }
