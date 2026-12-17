@@ -1,5 +1,6 @@
 package com.koala.koalanotes
 
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.border
@@ -139,11 +140,14 @@ fun EditorScreen(
             }
         }
     }
-    BackHandler { onBack() }
+    // Le clavier se ferme dès l'appui, pas une fois l'écran parti
+    val focusManager = LocalFocusManager.current
+    fun ranger() { clavier?.hide(); focusManager.clearFocus() }
+    BackHandler { ranger(); onBack() }
 
     Column((if (n.couleur == 0) Modifier.fillMaxSize().fondAppli() else Modifier.fillMaxSize().background(pinceauNote(n.couleur))).papier().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BoutonRond(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour", tint = Encre) }
+            BoutonRond({ ranger(); onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour", tint = Encre) }
             Spacer(Modifier.weight(1f))
             Row(
                 Modifier.height(44.dp).clip(CircleShape).background(if (n.partage) Vert else Voile).border(1.dp, Trait, CircleShape)
@@ -240,6 +244,7 @@ fun EditorScreen(
                 else ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "Envoyer la note"))
             }
             if (aMoi) Outil("Supprimer", { Icon(Icons.Filled.Delete, null, Modifier.size(22.dp), tint = Encre) }) {
+                ranger()
                 enregistrer()
                 val existait = existe
                 jetee = true

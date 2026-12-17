@@ -1,5 +1,12 @@
 package com.koala.koalanotes
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
@@ -77,7 +84,11 @@ fun HomeScreen(
 ) {
     var actions by remember { mutableStateOf<String?>(null) }
     val l = remember(state.notes, filtre, recherche) { visibles(state.notes, filtre, recherche) }
-    Column(Modifier.fillMaxSize().fondAppli().safeDrawingPadding()) {
+    var actif by remember { mutableStateOf(false) }
+    // L'accueil ne se cale au-dessus du clavier que pendant une recherche : au retour d'une note,
+    // le clavier finit de se fermer par-dessus un écran déjà en place
+    val marges = if (actif) WindowInsets.safeDrawing else WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    Column(Modifier.fillMaxSize().fondAppli().windowInsetsPadding(marges)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.logo), null, Modifier.size(52.dp))
             Spacer(Modifier.width(12.dp))
@@ -103,7 +114,6 @@ fun HomeScreen(
             }
         }
         // Recherche
-        var actif by remember { mutableStateOf(false) }
         val contour by animateColorAsState(if (actif) Bleu else Trait, label = "recherche")
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(50.dp).clip(CircleShape)
@@ -164,7 +174,7 @@ fun HomeScreen(
             }
             // Les notes s'effacent doucement sous les boutons
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(120.dp).background(Brush.verticalGradient(listOf(Fond.copy(alpha = 0f), Fond))))
-            Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp).testTag("boutons")) {
                 if (annuler != null) Row(
                     Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(20.dp)).background(Fond3).padding(start = 18.dp, end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,

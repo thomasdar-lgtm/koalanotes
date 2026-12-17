@@ -199,4 +199,38 @@ class EcransTest {
     @Test fun bienvenue() { montrer { androidx.compose.foundation.layout.Box(Modifier.fondAppli()) { WhoScreen {} } }; photo("20-qui") }
     @Test fun suiviClair() { Theme.mode = "clair"; editeur(cadeaux.copy(couleur = 6), false); photo("21-suivi-clair"); Theme.mode = "sombre" }
     @Test fun accueilCouleurs() { montrer { accueil(NotesState(true, "T", (0..7).map { k -> Note("c$k", "T", "thomas", TEINTES[k].nom, "Un texte pour juger du contraste.", couleur = k, majLe = j - k, tags = listOf("test")) })) }; photo("22-couleurs") }
+
+    @Test fun lAccueilNeSuitPasLeClavierQuiSeFerme() {
+        lateinit var vue: android.view.View
+        montrer { vue = androidx.compose.ui.platform.LocalView.current; accueil() }
+        fun clavier(h: Int) {
+            r.runOnUiThread {
+                val w = androidx.core.view.WindowInsetsCompat.Builder()
+                    .setInsets(androidx.core.view.WindowInsetsCompat.Type.ime(), androidx.core.graphics.Insets.of(0, 0, 0, h))
+                    .setVisible(androidx.core.view.WindowInsetsCompat.Type.ime(), h > 0).build()
+                androidx.core.view.ViewCompat.dispatchApplyWindowInsets(vue, w)
+            }
+            r.waitForIdle()
+        }
+        fun bas() = r.onNodeWithTag("boutons").getUnclippedBoundsInRoot().bottom.value
+        val repos = bas()
+        clavier(900)
+        assertEquals("au retour d'une note", repos, bas(), 0.5f)
+        // Pendant une recherche, les boutons restent au-dessus du clavier
+        r.onNode(hasSetTextAction()).performClick(); r.waitForIdle()
+        clavier(901)
+        assertTrue("pendant une recherche : ${bas()}", bas() < repos - 200)
+    }
+
+    @Test fun leClavierSeFermeDesLAppuiSurRetour() {
+        val ordre = mutableListOf<String>()
+        val faux = object : androidx.compose.ui.platform.SoftwareKeyboardController { override fun show() {}; override fun hide() { ordre += "clavier" } }
+        montrer {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalSoftwareKeyboardController provides faux) {
+                EditorScreen(Note("x", "T", "thomas"), true, null, Who.THOMAS, true, emptyList(), {}, { _, _ -> }, {}, {}, { ordre += "retour" })
+            }
+        }
+        r.onNodeWithContentDescription("Retour").performClick(); r.waitForIdle()
+        assertEquals(listOf("clavier", "retour"), ordre.filterIndexed { i, x -> i == ordre.indexOf(x) })
+    }
 }
