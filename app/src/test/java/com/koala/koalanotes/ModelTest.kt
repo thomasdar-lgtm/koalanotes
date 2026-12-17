@@ -21,7 +21,7 @@ class ModelTest {
 
     @Test fun differencesNEnvoieQueLeNecessaire() {
         val d = differences(liste, liste.copy(items = listOf(Item("a", "Lait", true, 1.0), Item("c", "Œufs", false, 3.0))))
-        assertEquals(setOf("items.a.f", "items.b", "items.c"), d.keys)
+        assertEquals(setOf("items.a.f", "items.a.s", "items.b", "items.c"), d.keys)
         assertSame(Effacer, d["items.b"])
         assertTrue(differences(liste, liste.copy(majLe = 99)).isEmpty())
     }
