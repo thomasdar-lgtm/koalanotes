@@ -20,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "fr-w360dp-h780dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "fr-w360dp-h780dp-xxhdpi")
 class EcransTest {
     @get:Rule val r = createComposeRule()
     private val j = System.currentTimeMillis()
