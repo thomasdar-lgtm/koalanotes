@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -274,13 +273,19 @@ private fun DialogueTags(tags: List<String>, connus: List<String>, onTags: (List
         title = { Text("Étiquettes", color = Encre, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    saisie, { if ("\n" in it) ajouter() else saisie = it }, label = { Text("Nouvelle étiquette") }, singleLine = true,
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { ajouter() }),
-                    keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-                    trailingIcon = { IconButton(onClick = { ajouter() }) { Icon(Icons.Filled.Add, "Ajouter l'étiquette", tint = Accent) } },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Fond3).padding(start = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicTextField(
+                        saisie, { saisie = it }, Modifier.weight(1f).testTag("etiquette"), singleLine = true,
+                        textStyle = TextStyle(color = Encre, fontSize = 16.sp), cursorBrush = SolidColor(Accent),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { ajouter() }),
+                        keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                        decorationBox = { champ -> Box { if (saisie.isEmpty()) Text("Nouvelle étiquette", color = Doux, fontSize = 16.sp); champ() } },
+                    )
+                    IconButton(onClick = { ajouter() }) { Icon(Icons.Filled.Add, "Ajouter l'étiquette", tint = Accent) }
+                }
                 Spacer(Modifier.height(14.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     (tags + connus).distinct().forEach { t -> Choix("#$t", t in tags) { onTags(if (t in tags) tags - t else tags + t) } }
