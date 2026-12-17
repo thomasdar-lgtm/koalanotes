@@ -297,7 +297,7 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
             Champ(
                 it.texte,
                 { s -> val (a, f) = saisirItem(n, it.id, s); onNote(a); if (f != null) onFocus(f) },
-                "", 17.sp, Modifier.weight(1f).focusRequester(focus.getOrPut(it.id) { FocusRequester() }).testTag("item"), barre = it.fait && !n.suivi,
+                "", 17.sp, Modifier.weight(1f).padding(start = if (n.suivi) 6.dp else 0.dp).focusRequester(focus.getOrPut(it.id) { FocusRequester() }).testTag("item"), barre = it.fait && !n.suivi,
             )
             IconButton(onClick = { onNote(n.copy(items = n.items.filter { x -> x.id != it.id })) }, modifier = Modifier.size(40.dp)) {
                 Icone(R.drawable.ic_retirer, "Retirer ${it.texte}", Encre.copy(alpha = 0.6f), 23)

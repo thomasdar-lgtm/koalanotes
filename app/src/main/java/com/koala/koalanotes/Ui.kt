@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -314,7 +315,7 @@ fun Choix(texte: String, choisi: Boolean, modifier: Modifier = Modifier, icone: 
     val fond by animateColorAsState(if (choisi) Jaune else Voile, label = "fond")
     Row(
         modifier.clip(CircleShape).background(fond).border(1.dp, if (choisi) Jaune else Trait, CircleShape)
-            .clickable { onClick() }.padding(horizontal = 15.dp, vertical = 9.dp),
+            .clickable { onClick() }.heightIn(min = 40.dp).padding(horizontal = 15.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
         if (icone != null) { Icone(icone, null, if (choisi) Sombre else Encre, 22); Spacer(Modifier.width(6.dp)) }
