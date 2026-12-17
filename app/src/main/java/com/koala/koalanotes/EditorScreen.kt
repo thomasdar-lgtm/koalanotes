@@ -36,15 +36,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -147,7 +138,7 @@ fun EditorScreen(
 
     Column((if (n.couleur == 0) Modifier.fillMaxSize().fondAppli() else Modifier.fillMaxSize().background(pinceauNote(n.couleur))).papier().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BoutonRond({ ranger(); onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour", tint = Encre) }
+            BoutonRond({ ranger(); onBack() }) { Icone(R.drawable.ic_retour, "Retour", Encre, 26) }
             Spacer(Modifier.weight(1f))
             Row(
                 Modifier.height(44.dp).clip(CircleShape).background(if (n.partage) Vert else Voile).border(1.dp, Trait, CircleShape)
@@ -156,7 +147,7 @@ fun EditorScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val c = if (n.partage) (if (Theme.clair) androidx.compose.ui.graphics.Color.White else Sombre) else Encre
-                if (n.partage) Icone(R.drawable.ic_deux, null, c, 18) else Icon(Icons.Filled.Lock, null, Modifier.size(16.dp), tint = c)
+                if (n.partage) Icone(R.drawable.ic_deux_petit, null, c, 22) else Icone(R.drawable.ic_cadenas_petit, null, c, 19)
                 Spacer(Modifier.width(7.dp))
                 Text(
                     if (!n.partage) "Privée" else if (aMoi) "Partagée" else "Partagée par ${Who.of(n.auteur)?.label ?: moi.autre.label}",
@@ -164,7 +155,7 @@ fun EditorScreen(
                 )
             }
             BoutonRond({ n = n.copy(epingle = !n.epingle) }) {
-                Icone(R.drawable.ic_epingle, if (n.epingle) "Désépingler" else "Épingler", if (n.epingle) Accent else Discret, 22)
+                Icone(R.drawable.ic_epingle, if (n.epingle) "Désépingler" else "Épingler", if (n.epingle) Accent else Encre, 26)
             }
         }
 
@@ -233,17 +224,17 @@ fun EditorScreen(
         AnimatedVisibility(etiquettes) { PanneauTags(n.tags, tagsConnus) { n = n.copy(tags = it) } }
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.SpaceAround) {
             // En texte simple, les statuts seraient perdus
-            if (!n.suivi) Outil(if (n.liste) "Texte" else "Liste", { Icone(if (n.liste) R.drawable.ic_texte else R.drawable.ic_coche, null, Encre, 22) }) {
+            if (!n.suivi) Outil(if (n.liste) "Texte" else "Liste", { Icone(if (n.liste) R.drawable.ic_texte else R.drawable.ic_coche, null, Encre, 26) }) {
                 n = basculerListe(n)
             }
-            Outil("Couleur", { Box(Modifier.size(22.dp).clip(CircleShape).background(teinte(n.couleur).vif).border(2.dp, Encre.copy(alpha = 0.35f), CircleShape)) }) { couleurs = !couleurs; etiquettes = false }
-            Outil("Étiquettes", { Icone(R.drawable.ic_etiquette, null, if (etiquettes) Accent else Encre, 22) }) { etiquettes = !etiquettes; couleurs = false }
-            Outil("Envoyer", { Icon(Icons.Filled.Share, null, Modifier.size(22.dp), tint = Encre) }) {
+            Outil("Couleur", { Box(Modifier.padding(2.dp).size(22.dp).clip(CircleShape).background(teinte(n.couleur).vif).border(2.dp, Encre.copy(alpha = 0.35f), CircleShape)) }) { couleurs = !couleurs; etiquettes = false }
+            Outil("Étiquettes", { Icone(R.drawable.ic_etiquette, null, if (etiquettes) Accent else Encre, 26) }) { etiquettes = !etiquettes; couleurs = false }
+            Outil("Envoyer", { Icone(R.drawable.ic_envoyer, null, Encre, 26) }) {
                 val t = n.versTexte()
                 if (t.isBlank()) toast(ctx, "La note est vide")
                 else ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "Envoyer la note"))
             }
-            if (aMoi) Outil("Supprimer", { Icon(Icons.Filled.Delete, null, Modifier.size(22.dp), tint = Encre) }) {
+            if (aMoi) Outil("Supprimer", { Icone(R.drawable.ic_corbeille, null, Encre, 26) }) {
                 ranger()
                 enregistrer()
                 val existait = existe
@@ -309,7 +300,7 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
                 "", 17.sp, Modifier.weight(1f).focusRequester(focus.getOrPut(it.id) { FocusRequester() }).testTag("item"), barre = it.fait && !n.suivi,
             )
             IconButton(onClick = { onNote(n.copy(items = n.items.filter { x -> x.id != it.id })) }, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Filled.Close, "Retirer ${it.texte}", Modifier.size(17.dp), tint = Encre.copy(alpha = 0.5f))
+                Icone(R.drawable.ic_retirer, "Retirer ${it.texte}", Encre.copy(alpha = 0.6f), 23)
             }
         }
         if (n.suivi) colisDe(it, colis.orEmpty())?.let { c ->
@@ -318,7 +309,7 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
                     .clickable { Koalacolis.voir(ctx, c.id) }.padding(horizontal = 11.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icone(R.drawable.ic_colis, null, couleurStatut(c.etape), 15)
+                Icone(R.drawable.ic_colis_petit, null, couleurStatut(c.etape), 19)
                 Spacer(Modifier.width(7.dp))
                 Text("${c.transporteur} · ${c.libelle}", color = Encre, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -329,7 +320,7 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { val (a, id) = ajouterItem(n); onNote(a); onFocus(id) }.padding(vertical = 11.dp, horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Add, null, tint = Accent)
+        Icone(R.drawable.ic_ajouter, null, Accent, 28)
         Spacer(Modifier.width(10.dp))
         Text("Ajouter un élément", color = Accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
@@ -380,7 +371,7 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
 
 @Composable
 private fun TitreStatut(s: Int, nb: Int) = Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-    Text(STATUTS[s], color = if (s == 0) Encre else couleurStatut(s), fontWeight = FontWeight.Black, fontSize = 16.sp, modifier = Modifier.weight(1f))
+    Text(STATUTS[s], color = couleurStatut(s), fontWeight = FontWeight.Black, fontSize = 16.sp, modifier = Modifier.weight(1f))
     Text("$nb", color = Discret, fontWeight = FontWeight.Bold, fontSize = 14.sp)
 }
 
@@ -432,7 +423,7 @@ private fun PanneauTags(tags: List<String>, connus: List<String>, onTags: (List<
                 keyboardActions = KeyboardActions(onDone = { ajouter() }), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 decorationBox = { champ -> Box { if (saisie.isEmpty()) Text("Nouvelle étiquette", color = Doux, fontSize = 16.sp); champ() } },
             )
-            IconButton(onClick = { ajouter() }) { Icon(Icons.Filled.Add, "Ajouter l'étiquette", tint = Accent) }
+            IconButton(onClick = { ajouter() }) { Icone(R.drawable.ic_ajouter, "Ajouter l'étiquette", Accent, 28) }
         }
     }
 }
@@ -442,7 +433,7 @@ private fun LigneColis(texte: String, detail: String?, onClick: () -> Unit) = Ro
     Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onClick() }.padding(horizontal = 12.dp, vertical = 11.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Icone(R.drawable.ic_colis, null, Accent, 20)
+    Icone(R.drawable.ic_colis, null, Accent, 30)
     Spacer(Modifier.width(14.dp))
     Column {
         Text(texte, color = Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)

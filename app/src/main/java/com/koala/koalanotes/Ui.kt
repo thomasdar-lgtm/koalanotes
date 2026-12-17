@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -58,7 +57,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -143,7 +141,7 @@ val TEINTES = listOf(
 )
 fun teinte(i: Int) = TEINTES.getOrElse(i) { TEINTES[0] }
 fun pinceauNote(i: Int) = teinte(i).let { Brush.verticalGradient(if (Theme.clair) listOf(it.clair, it.clair2) else listOf(it.sombre, it.sombre2)) }
-fun couleurStatut(s: Int): Color = when (s) { 1 -> if (Theme.clair) Color(0xFFB0560A) else Color(0xFFFFAE4D); 2 -> Bleu; RECU -> Vert; else -> Doux }
+fun couleurStatut(s: Int): Color = when (s) { 1 -> if (Theme.clair) Color(0xFFB0560A) else Color(0xFFFFB765); 2 -> if (Theme.clair) Bleu else Color(0xFF74D8FF); RECU -> if (Theme.clair) Vert else Color(0xFF7BEBA9); else -> if (Theme.clair) Color(0xFF6A43B3) else Color(0xFFCDB0FF) }
 
 /** Fond de l'appli : bleu nuit du logo, avec une lueur en haut. */
 fun Modifier.fondAppli(): Modifier = this.background(Fond).drawBehind {
@@ -238,18 +236,17 @@ fun GrandLogo(taille: Int = 150) = Column(horizontalAlignment = Alignment.Center
     Marque(32)
 }
 
-/** Pastille d'étape d'un achat. */
+/** Tuile d'étape d'un achat : cadre et dessin de la couleur de l'étape. */
 @Composable
 fun Pastille(statut: Int, taille: Int, modifier: Modifier = Modifier) {
     val c by animateColorAsState(couleurStatut(statut), label = "statut")
-    Box(modifier.size(taille.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) {
-        val t = Modifier.size((taille * 0.62f).dp); val encre = if (Theme.clair) Color.White else Sombre
-        when (statut) {
-            0 -> Icon(Icons.Filled.ShoppingCart, null, t, tint = encre)
-            1 -> Icon(painterResource(R.drawable.ic_attente), null, t, tint = encre)
-            2 -> Icon(painterResource(R.drawable.ic_camion), null, t, tint = encre)
-            else -> Icon(Icons.Filled.Check, null, t, tint = encre)
-        }
+    val forme = RoundedCornerShape((taille * 0.30f).dp)
+    Box(
+        modifier.size(taille.dp).clip(forme).background(if (Theme.clair) Color.White.copy(alpha = 0.8f) else Color(0xFF050F29).copy(alpha = 0.72f))
+            .background(c.copy(alpha = 0.10f)).border((if (taille < 28) 1.4f else 1.8f).dp, c, forme),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icone(listOf(R.drawable.ic_panier_petit, R.drawable.ic_attente_petit, R.drawable.ic_camion_petit, R.drawable.ic_recu_petit)[statut.coerceIn(0, RECU)], null, c, (taille * 0.72f).toInt())
     }
 }
 
@@ -310,7 +307,7 @@ fun Icone(res: Int, texte: String?, couleur: Color = Encre, taille: Int = 24) =
 fun BarreTitre(titre: String, onBack: () -> Unit) = Row(
     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
-    BoutonRond(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour", tint = Encre) }
+    BoutonRond(onBack) { Icone(R.drawable.ic_retour, "Retour", Encre, 26) }
     Spacer(Modifier.width(14.dp))
     Text(titre, color = Encre, fontFamily = Titres, fontWeight = FontWeight.Black, fontSize = 23.sp)
 }
@@ -323,7 +320,7 @@ fun Choix(texte: String, choisi: Boolean, modifier: Modifier = Modifier, icone: 
             .clickable { onClick() }.padding(horizontal = 15.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
-        if (icone != null) { Icone(icone, null, if (choisi) Sombre else Discret, 16); Spacer(Modifier.width(6.dp)) }
+        if (icone != null) { Icone(icone, null, if (choisi) Sombre else Encre, 20); Spacer(Modifier.width(6.dp)) }
         Text(texte, color = if (choisi) Sombre else Encre, fontWeight = if (choisi) FontWeight.Bold else FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
     }
 }

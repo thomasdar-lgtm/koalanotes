@@ -45,13 +45,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -100,7 +92,7 @@ fun HomeScreen(
                     color = Doux, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 )
             }
-            BoutonRond(onReglages) { Icon(Icons.Filled.Settings, "Réglages", Modifier.size(22.dp), tint = Encre) }
+            BoutonRond(onReglages) { Icone(R.drawable.ic_reglages, "Réglages", Encre, 27) }
         }
         UpdateBanner(upd)
         state.error?.let {
@@ -120,7 +112,7 @@ fun HomeScreen(
                 .background(if (Theme.clair) Fond2 else Voile).border(if (actif) 2.dp else 1.dp, contour, CircleShape).padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Search, null, Modifier.size(21.dp), tint = if (actif) Bleu else Doux)
+            Icone(R.drawable.ic_chercher, null, if (actif) Bleu else Encre, 24)
             Spacer(Modifier.width(10.dp))
             BasicTextField(
                 recherche, onRecherche, Modifier.weight(1f).onFocusChanged { actif = it.isFocused }, singleLine = true,
@@ -132,14 +124,14 @@ fun HomeScreen(
                     }
                 },
             )
-            if (recherche.isNotEmpty()) IconButton(onClick = { onRecherche("") }) { Icon(Icons.Filled.Close, "Effacer la recherche", tint = Doux) }
+            if (recherche.isNotEmpty()) IconButton(onClick = { onRecherche("") }) { Icone(R.drawable.ic_retirer, "Effacer la recherche", Encre, 28) }
         }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { Choix("Toutes", filtre == Filtre.Toutes) { onFiltre(Filtre.Toutes) } }
             item { Choix("Privées", filtre == Filtre.Privees) { onFiltre(if (filtre == Filtre.Privees) Filtre.Toutes else Filtre.Privees) } }
-            item { Choix("Partagées", filtre == Filtre.Partagees, icone = R.drawable.ic_deux) { onFiltre(if (filtre == Filtre.Partagees) Filtre.Toutes else Filtre.Partagees) } }
+            item { Choix("Partagées", filtre == Filtre.Partagees, icone = R.drawable.ic_deux_petit) { onFiltre(if (filtre == Filtre.Partagees) Filtre.Toutes else Filtre.Partagees) } }
             items(state.tags) { t ->
                 val f = Filtre.Tag(t)
                 Choix("#$t", filtre == f) { onFiltre(if (filtre == f) Filtre.Toutes else f) }
@@ -212,8 +204,8 @@ private fun GrosBouton(texte: String?, icone: Int, principal: Boolean, modifier:
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
         val c = if (principal) Sombre else Encre
-        Icone(icone, description, c, 22)
-        if (texte != null) { Spacer(Modifier.width(9.dp)); Text(texte, color = c, fontWeight = FontWeight.Black, fontSize = 17.sp) }
+        Icone(icone, description, c, 27)
+        if (texte != null) { Spacer(Modifier.width(7.dp)); Text(texte, color = c, fontWeight = FontWeight.Black, fontSize = 17.sp) }
     }
 }
 
@@ -232,12 +224,12 @@ private fun CarteNote(n: Note, aMoi: Boolean, moi: Who, modifier: Modifier, onCl
     ) {
         if (n.titre.isNotBlank() || n.epingle) Row {
             Text(n.titre, color = Encre, fontWeight = FontWeight.Black, fontSize = 17.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (n.epingle) Icone(R.drawable.ic_epingle, "Épinglée", Accent, 18)
+            if (n.epingle) Icone(R.drawable.ic_epingle_petit, "Épinglée", Accent, 22)
         }
         if (n.liste) {
             n.aFaire.filter { it.texte.isNotBlank() }.take(7).forEach {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (n.suivi) Pastille(it.statut, 19) else Case(false, 16)
+                    if (n.suivi) Pastille(it.statut, 24) else Case(false, 16)
                     Spacer(Modifier.width(8.dp))
                     Text(it.texte, color = Encre, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
@@ -252,8 +244,8 @@ private fun CarteNote(n: Note, aMoi: Boolean, moi: Who, modifier: Modifier, onCl
         } else if (n.texte.isNotBlank()) Text(n.texte.trim(), color = Encre, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 9, overflow = TextOverflow.Ellipsis)
         if (n.tags.isNotEmpty()) Text(n.tags.joinToString("  ") { "#$it" }, color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 16.dp)) {
-            if (n.partage) Icone(R.drawable.ic_deux, "Partagée", Vert, 16)
-            else Icon(Icons.Filled.Lock, "Privée", Modifier.size(13.dp), tint = Discret)
+            if (n.partage) Icone(R.drawable.ic_deux_petit, "Partagée", Vert, 20)
+            else Icone(R.drawable.ic_cadenas_petit, "Privée", Discret, 17)
             Spacer(Modifier.width(6.dp))
             Text(
                 listOfNotNull(if (!aMoi) Who.of(n.auteur)?.label ?: moi.autre.label else null, if (n.majLe > 0) quandCourt(n.majLe) else null).joinToString(" · "),
@@ -276,20 +268,20 @@ private fun ActionsNote(n: Note, aMoi: Boolean, moi: Who, onModifier: (Note) -> 
         Spacer(Modifier.height(12.dp))
         LigneAction(if (n.epingle) "Désépingler" else "Épingler en haut", res = R.drawable.ic_epingle) { onModifier(n.copy(epingle = !n.epingle)); fermer(onFermer) }
         if (aMoi) {
-            if (n.partage) LigneAction("Rendre privée", Icons.Filled.Lock) { onModifier(n.copy(partage = false)); fermer(onFermer) }
+            if (n.partage) LigneAction("Rendre privée", res = R.drawable.ic_cadenas) { onModifier(n.copy(partage = false)); fermer(onFermer) }
             else LigneAction("Partager avec ${moi.autre.label}", res = R.drawable.ic_deux) { fermer { confirmer = true } }
-            LigneAction("Mettre à la corbeille", Icons.Filled.Delete, couleur = Rouge) { fermer(onCorbeille) }
+            LigneAction("Mettre à la corbeille", res = R.drawable.ic_corbeille, couleur = Rouge) { fermer(onCorbeille) }
         }
     }
 }
 
 @Composable
-private fun LigneAction(texte: String, icone: ImageVector? = null, res: Int? = null, couleur: Color = Encre, onClick: () -> Unit) = Row(
+private fun LigneAction(texte: String, res: Int, couleur: Color = Encre, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onClick() }.padding(vertical = 9.dp, horizontal = 4.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(if (couleur == Encre) Fond3 else couleur.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-        if (icone != null) Icon(icone, null, Modifier.size(21.dp), tint = couleur) else if (res != null) Icone(res, null, couleur, 21)
+        Icone(res, null, couleur, 27)
     }
     Spacer(Modifier.width(14.dp))
     Text(texte, color = couleur, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)

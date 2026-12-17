@@ -217,7 +217,7 @@ fun DicteeVue(
             Modifier.size(92.dp).clip(CircleShape).background(if (ecoute) Brush.verticalGradient(listOf(Color(0xFFFFD84D), Color(0xFFFFBB00))) else SolidColor(Fond3))
                 .clickable(onClickLabel = if (ecoute) "Pause" else "Dicter") { onMicro() },
             contentAlignment = Alignment.Center,
-        ) { Icone(R.drawable.ic_micro, if (ecoute) "Mettre en pause" else "Dicter", if (ecoute) Sombre else Encre, 42) }
+        ) { Icone(R.drawable.ic_micro, if (ecoute) "Mettre en pause" else "Dicter", if (ecoute) Sombre else Encre, 54) }
     }
     Text(if (ecoute) "J'écoute" else "En pause", color = if (ecoute) Accent else Doux, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 18.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

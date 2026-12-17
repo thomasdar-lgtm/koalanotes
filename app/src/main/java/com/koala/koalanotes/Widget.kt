@@ -129,7 +129,7 @@ private fun Bouton(ctx: Context, texte: String, action: String, fond: Color, enc
     contentAlignment = Alignment.Center,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (icone != null) Image(ImageProvider(icone), description, GlanceModifier.size(23.dp))
+        if (icone != null) Image(ImageProvider(icone), description, GlanceModifier.size(29.dp))
         else Text(texte, style = TextStyle(color = cp(encre), fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1)
     }
 }
