@@ -157,7 +157,7 @@ fun HomeScreen(
                 ) {
                     val titres = epinglees.isNotEmpty() && autres.isNotEmpty()
                     if (titres) item(key = "t1", span = StaggeredGridItemSpan.FullLine) { TitreRang("Épinglées") }
-                    items(epinglees, key = { it.id }) { n -> CarteNote(n, state.aMoi(n), moi, Modifier.animateItem(), { onOuvrir(n) }, { actions = n.id }) }
+                    items(epinglees, key = { it.id }, span = { if (epinglees.size == 1) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }) { n -> CarteNote(n, state.aMoi(n), moi, Modifier.animateItem(), { onOuvrir(n) }, { actions = n.id }) }
                     if (titres) item(key = "t2", span = StaggeredGridItemSpan.FullLine) { TitreRang("Notes") }
                     items(autres, key = { it.id }) { n -> CarteNote(n, state.aMoi(n), moi, Modifier.animateItem(), { onOuvrir(n) }, { actions = n.id }) }
                 }
@@ -215,7 +215,7 @@ private val Page = FormePage(20.dp, Pli)
 private fun CarteNote(n: Note, aMoi: Boolean, moi: Who, modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     Column(
-        modifier.fillMaxWidth().rebond(source).then(if (Theme.clair) Modifier.shadow(3.dp, Page) else Modifier).clip(Page).background(pinceauNote(n.couleur))
+        modifier.fillMaxWidth().rebond(source).clip(Page).background(pinceauNote(n.couleur))
             .coinCorne(teinte(n.couleur).vif, Pli).border(1.dp, Trait, Page)
             .combinedClickable(source, LocalIndication.current, onLongClick = onLong, onLongClickLabel = "Actions", onClick = onClick).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -229,7 +229,7 @@ private fun CarteNote(n: Note, aMoi: Boolean, moi: Who, modifier: Modifier, onCl
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (n.suivi) Pastille(it.statut, 19) else Case(false, 16)
                     Spacer(Modifier.width(8.dp))
-                    Text(it.texte, color = Encre, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it.texte, color = Encre, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             val total = n.items.count { it.texte.isNotBlank() }; val reste = n.aFaire.count { it.texte.isNotBlank() } - 7

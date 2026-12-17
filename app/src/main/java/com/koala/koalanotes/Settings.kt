@@ -154,7 +154,7 @@ fun CorbeilleScreen(notes: List<Note>, onRestaurer: (Note) -> Unit, onSupprimer:
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Encore ${joursRestants(n, System.currentTimeMillis())} j", color = Discret, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { aSupprimer = listOf(n) }) { Text("Supprimer", color = Rouge) }
+                        TextButton(onClick = { aSupprimer = listOf(n) }) { Text("Supprimer", color = Encre, fontWeight = FontWeight.SemiBold) }
                         TextButton(onClick = { onRestaurer(n) }) { Text("Restaurer", fontWeight = FontWeight.Bold) }
                     }
                 }
