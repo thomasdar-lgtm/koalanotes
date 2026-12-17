@@ -147,7 +147,7 @@ fun EditorScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val c = if (n.partage) (if (Theme.clair) androidx.compose.ui.graphics.Color.White else Sombre) else Encre
-                if (n.partage) Icone(R.drawable.ic_deux_petit, null, c, 22) else Icone(R.drawable.ic_cadenas_petit, null, c, 19)
+                if (n.partage) Icone(R.drawable.ic_deux, null, c, 25) else Icone(R.drawable.ic_cadenas, null, c, 24)
                 Spacer(Modifier.width(7.dp))
                 Text(
                     if (!n.partage) "Privée" else if (aMoi) "Partagée" else "Partagée par ${Who.of(n.auteur)?.label ?: moi.autre.label}",
@@ -289,7 +289,7 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
     fun ligne(it: Item) = key(it.id) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (n.suivi) IconButton(onClick = { choixStatut = it.id }, modifier = Modifier.size(44.dp)) {
-                Pastille(it.statut, 30, Modifier.semantics { contentDescription = "Statut de ${it.texte} : ${STATUTS[it.statut]}" })
+                Pastille(it.statut, 36, Modifier.semantics { contentDescription = "Statut de ${it.texte} : ${STATUTS[it.statut]}" })
             } else IconButton(
                 onClick = { onNote(n.copy(items = n.items.map { x -> if (x.id == it.id) x.coche() else x })) },
                 modifier = Modifier.size(44.dp),
@@ -309,7 +309,7 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
                     .clickable { Koalacolis.voir(ctx, c.id) }.padding(horizontal = 11.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icone(R.drawable.ic_colis_petit, null, couleurStatut(c.etape), 19)
+                Icone(R.drawable.ic_colis, null, Encre, 23)
                 Spacer(Modifier.width(7.dp))
                 Text("${c.transporteur} · ${c.libelle}", color = Encre, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -383,10 +383,10 @@ private fun DialogueStatut(i: Item, onChoix: (Int) -> Unit, onFermer: () -> Unit
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (choisi) couleurStatut(s).copy(alpha = 0.18f) else Color.Transparent)
                     .border(1.5.dp, if (choisi) couleurStatut(s) else Trait, RoundedCornerShape(18.dp))
-                    .clickable { onChoix(s); fermer(onFermer) }.padding(horizontal = 14.dp, vertical = 11.dp),
+                    .clickable { onChoix(s); fermer(onFermer) }.padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Pastille(s, 32)
+                Pastille(s, 44)
                 Spacer(Modifier.width(14.dp))
                 Text(t, color = Encre, fontSize = 17.sp, fontWeight = if (choisi) FontWeight.Black else FontWeight.SemiBold)
             }
@@ -447,10 +447,10 @@ private fun DialogueColis(colis: List<Colis>, onChoix: (Colis) -> Unit, onNouvea
         LigneColis("Nouveau colis", "Saisir le numéro dans Koalacolis") { onNouveau(); fermer(onFermer) }
         colis.forEach { c ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).border(1.5.dp, Trait, RoundedCornerShape(18.dp)).clickable { onChoix(c); fermer(onFermer) }.padding(horizontal = 14.dp, vertical = 11.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).border(1.5.dp, Trait, RoundedCornerShape(18.dp)).clickable { onChoix(c); fermer(onFermer) }.padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Pastille(c.etape, 32)
+                Pastille(c.etape, 44)
                 Spacer(Modifier.width(14.dp))
                 Column {
                     Text(c.titre, color = Encre, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -131,7 +131,7 @@ fun HomeScreen(
         ) {
             item { Choix("Toutes", filtre == Filtre.Toutes) { onFiltre(Filtre.Toutes) } }
             item { Choix("Privées", filtre == Filtre.Privees) { onFiltre(if (filtre == Filtre.Privees) Filtre.Toutes else Filtre.Privees) } }
-            item { Choix("Partagées", filtre == Filtre.Partagees, icone = R.drawable.ic_deux_petit) { onFiltre(if (filtre == Filtre.Partagees) Filtre.Toutes else Filtre.Partagees) } }
+            item { Choix("Partagées", filtre == Filtre.Partagees, icone = R.drawable.ic_deux) { onFiltre(if (filtre == Filtre.Partagees) Filtre.Toutes else Filtre.Partagees) } }
             items(state.tags) { t ->
                 val f = Filtre.Tag(t)
                 Choix("#$t", filtre == f) { onFiltre(if (filtre == f) Filtre.Toutes else f) }
@@ -224,12 +224,12 @@ private fun CarteNote(n: Note, aMoi: Boolean, moi: Who, modifier: Modifier, onCl
     ) {
         if (n.titre.isNotBlank() || n.epingle) Row {
             Text(n.titre, color = Encre, fontWeight = FontWeight.Black, fontSize = 17.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (n.epingle) Icone(R.drawable.ic_epingle_petit, "Épinglée", Accent, 22)
+            if (n.epingle) Icone(R.drawable.ic_epingle, "Épinglée", Accent, 26)
         }
         if (n.liste) {
             n.aFaire.filter { it.texte.isNotBlank() }.take(7).forEach {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (n.suivi) Pastille(it.statut, 24) else Case(false, 16)
+                    if (n.suivi) Pastille(it.statut, 28) else Case(false, 16)
                     Spacer(Modifier.width(8.dp))
                     Text(it.texte, color = Encre, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
@@ -244,8 +244,8 @@ private fun CarteNote(n: Note, aMoi: Boolean, moi: Who, modifier: Modifier, onCl
         } else if (n.texte.isNotBlank()) Text(n.texte.trim(), color = Encre, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 9, overflow = TextOverflow.Ellipsis)
         if (n.tags.isNotEmpty()) Text(n.tags.joinToString("  ") { "#$it" }, color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 16.dp)) {
-            if (n.partage) Icone(R.drawable.ic_deux_petit, "Partagée", Vert, 20)
-            else Icone(R.drawable.ic_cadenas_petit, "Privée", Discret, 17)
+            if (n.partage) Icone(R.drawable.ic_deux, "Partagée", Vert, 23)
+            else Icone(R.drawable.ic_cadenas, "Privée", Encre, 21)
             Spacer(Modifier.width(6.dp))
             Text(
                 listOfNotNull(if (!aMoi) Who.of(n.auteur)?.label ?: moi.autre.label else null, if (n.majLe > 0) quandCourt(n.majLe) else null).joinToString(" · "),

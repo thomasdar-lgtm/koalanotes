@@ -236,19 +236,12 @@ fun GrandLogo(taille: Int = 150) = Column(horizontalAlignment = Alignment.Center
     Marque(32)
 }
 
-/** Tuile d'étape d'un achat : cadre et dessin de la couleur de l'étape. */
+/** Tuile d'étape d'un achat : image découpée dans la planche de Thomas, affichée sans retouche. */
 @Composable
-fun Pastille(statut: Int, taille: Int, modifier: Modifier = Modifier) {
-    val c by animateColorAsState(couleurStatut(statut), label = "statut")
-    val forme = RoundedCornerShape((taille * 0.30f).dp)
-    Box(
-        modifier.size(taille.dp).clip(forme).background(if (Theme.clair) Color.White.copy(alpha = 0.8f) else Color(0xFF050F29).copy(alpha = 0.72f))
-            .background(c.copy(alpha = 0.10f)).border((if (taille < 28) 1.4f else 1.8f).dp, c, forme),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icone(listOf(R.drawable.ic_panier_petit, R.drawable.ic_attente_petit, R.drawable.ic_camion_petit, R.drawable.ic_recu_petit)[statut.coerceIn(0, RECU)], null, c, (taille * 0.72f).toInt())
-    }
-}
+fun Pastille(statut: Int, taille: Int, modifier: Modifier = Modifier) = Image(
+    painterResource(listOf(R.drawable.etape_acheter, R.drawable.etape_commande, R.drawable.etape_expedie, R.drawable.etape_recu)[statut.coerceIn(0, RECU)]),
+    null, modifier.size(taille.dp),
+)
 
 /** Case à cocher animée. */
 @Composable
@@ -299,9 +292,13 @@ fun BoutonRond(onClick: () -> Unit, contenu: @Composable () -> Unit) = Box(
     Modifier.size(44.dp).clip(CircleShape).background(Voile).border(1.dp, Trait, CircleShape).clickable { onClick() }, contentAlignment = Alignment.Center,
 ) { contenu() }
 
+/** Icône de la planche de Thomas. Dans la couleur normale du thème sombre, l'image est affichée telle quelle. */
 @Composable
-fun Icone(res: Int, texte: String?, couleur: Color = Encre, taille: Int = 24) =
-    Icon(painterResource(res), texte, Modifier.size(taille.dp), tint = couleur)
+fun Icone(res: Int, texte: String?, couleur: Color = Encre, taille: Int = 24) {
+    val origine = couleur == Encre && (!Theme.clair || res == R.drawable.ic_micro)
+    val image = if (origine && Theme.clair) R.drawable.ic_micro_fonce else res
+    Icon(painterResource(image), texte, Modifier.size(taille.dp), tint = if (origine) Color.Unspecified else couleur)
+}
 
 @Composable
 fun BarreTitre(titre: String, onBack: () -> Unit) = Row(
@@ -320,7 +317,7 @@ fun Choix(texte: String, choisi: Boolean, modifier: Modifier = Modifier, icone: 
             .clickable { onClick() }.padding(horizontal = 15.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
-        if (icone != null) { Icone(icone, null, if (choisi) Sombre else Encre, 20); Spacer(Modifier.width(6.dp)) }
+        if (icone != null) { Icone(icone, null, if (choisi) Sombre else Encre, 22); Spacer(Modifier.width(6.dp)) }
         Text(texte, color = if (choisi) Sombre else Encre, fontWeight = if (choisi) FontWeight.Bold else FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
     }
 }
