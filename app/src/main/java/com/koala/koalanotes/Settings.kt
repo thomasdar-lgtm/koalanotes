@@ -1,16 +1,19 @@
 package com.koala.koalanotes
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.activity.compose.BackHandler
@@ -31,7 +34,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,11 +59,11 @@ private fun Bloc(titre: String, contenu: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Ligne(icone: @Composable () -> Unit, ton: Color, titre: String, detail: String? = null, rouge: Boolean = false, droite: @Composable () -> Unit = {}, onClick: () -> Unit) = Row(
+private fun Ligne(dessin: Dessin, titre: String, detail: String? = null, rouge: Boolean = false, droite: @Composable () -> Unit = {}, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onClick() }.heightIn(min = 50.dp).padding(horizontal = 8.dp, vertical = 5.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Box(Modifier.size(38.dp).clip(RoundedCornerShape(13.dp)).background(ton), contentAlignment = Alignment.Center) { icone() }
+    ImageReglage(dessin, 40)
     Spacer(Modifier.width(13.dp))
     Column(Modifier.weight(1f)) {
         Text(titre, fontWeight = FontWeight.Bold, color = if (rouge) Rouge else Encre, fontSize = 16.sp)
@@ -70,7 +72,55 @@ private fun Ligne(icone: @Composable () -> Unit, ton: Color, titre: String, deta
     droite()
 }
 
-private val Petit = Modifier.size(21.dp)
+/** Icônes fournies par Thomas : traits blancs en sombre, traits foncés en clair. */
+private enum class Dessin(val sombre: Int, val clair: Int) {
+    SOMBRE(R.drawable.reg_sombre, R.drawable.reg_sombre_fonce), CLAIR(R.drawable.reg_clair, R.drawable.reg_clair_fonce),
+    AUTO(R.drawable.reg_auto, R.drawable.reg_auto_fonce), CORBEILLE(R.drawable.reg_corbeille, R.drawable.reg_corbeille_fonce),
+    CADENAS(R.drawable.reg_cadenas, R.drawable.reg_cadenas_fonce), ENREGISTRER(R.drawable.reg_enregistrer, R.drawable.reg_enregistrer_fonce),
+    RESTAURER(R.drawable.reg_restaurer, R.drawable.reg_restaurer_fonce), MAJ(R.drawable.reg_maj, R.drawable.reg_maj_fonce),
+    QUITTER(R.drawable.reg_quitter, R.drawable.reg_quitter_fonce),
+}
+
+@Composable
+private fun ImageReglage(d: Dessin, taille: Int) = Image(painterResource(if (Theme.clair) d.clair else d.sombre), null, Modifier.size(taille.dp))
+
+@Composable
+private fun Tuile(d: Dessin, texte: String, choisi: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val bord by animateColorAsState(if (choisi) Jaune else Trait, label = "bord")
+    Column(
+        modifier.clip(RoundedCornerShape(17.dp)).background(if (choisi) Jaune.copy(alpha = 0.16f) else Color.Transparent)
+            .border(if (choisi) 2.dp else 1.dp, bord, RoundedCornerShape(17.dp)).clickable { onClick() }.padding(vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ImageReglage(d, 42)
+        Text(texte, color = Encre, fontSize = 14.sp, fontWeight = if (choisi) FontWeight.Black else FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun BoutonDessin(d: Dessin, texte: String, modifier: Modifier, onClick: () -> Unit) = Row(
+    modifier.clip(RoundedCornerShape(17.dp)).border(1.dp, Trait, RoundedCornerShape(17.dp)).clickable { onClick() }.padding(horizontal = 8.dp, vertical = 4.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+) {
+    ImageReglage(d, 36)
+    Spacer(Modifier.width(5.dp))
+    Text(texte, color = Encre, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+}
+
+/** Interrupteur dans le style des icônes : la bille bleue glisse quand on l'active. */
+@Composable
+private fun Interrupteur(actif: Boolean, onChange: (Boolean) -> Unit) {
+    val x by animateDpAsState(if (actif) 25.dp else 0.dp, spring(dampingRatio = 0.7f, stiffness = 500f), label = "bille")
+    Box(
+        Modifier.size(width = 56.dp, height = 31.dp).clip(CircleShape)
+            .background(if (actif) Brush.verticalGradient(listOf(Bleu.copy(alpha = 0.10f), Bleu.copy(alpha = 0.38f))) else SolidColor(Color.Transparent))
+            .border(2.dp, if (actif) Encre else Doux, CircleShape).toggleable(actif, role = Role.Switch, onValueChange = onChange).padding(5.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.offset(x = x).size(21.dp).clip(CircleShape).background(
+            if (actif) Brush.verticalGradient(listOf(Color(0xFF6CC4FF), Color(0xFF1E8CFF))) else SolidColor(Doux)))
+    }
+}
 
 @Composable
 fun ReglagesScreen(
@@ -98,25 +148,25 @@ fun ReglagesScreen(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Bloc("Apparence") {
                 Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("sombre" to "Sombre", "clair" to "Clair", "auto" to "Auto").forEach { (k, t) ->
-                        Choix(t, Theme.mode == k, Modifier.weight(1f)) { Theme.changer(ctx, k) }
+                    listOf(Triple("sombre", "Sombre", Dessin.SOMBRE), Triple("clair", "Clair", Dessin.CLAIR), Triple("auto", "Auto", Dessin.AUTO)).forEach { (k, t, d) ->
+                        Tuile(d, t, Theme.mode == k, Modifier.weight(1f)) { Theme.changer(ctx, k) }
                     }
                 }
             }
             Bloc("Notes") {
-                Ligne({ Icon(Icons.Filled.Delete, null, Petit, tint = Sombre) }, TEINTES[2].vif, "Corbeille", if (nbCorbeille == 0) "Vide" else "$nbCorbeille note(s), gardées 30 jours") { onCorbeille() }
+                Ligne(Dessin.CORBEILLE, "Corbeille", if (nbCorbeille == 0) "Vide" else "$nbCorbeille note(s), gardées 30 jours") { onCorbeille() }
                 fun bascule(v: Boolean) { widget = v; onWidgetPrivees(v) }
-                Ligne({ Icon(Icons.Filled.Lock, null, Petit, tint = Sombre) }, TEINTES[5].vif, "Privées dans le widget", if (widget) "Visibles sur l'écran d'accueil" else "Masquées", droite = { Switch(widget, { bascule(it) }) }) { bascule(!widget) }
+                Ligne(Dessin.CADENAS, "Privées dans le widget", if (widget) "Visibles sur l'écran d'accueil" else "Masquées", droite = { Interrupteur(widget) { bascule(it) } }) { bascule(!widget) }
             }
             Bloc("Sauvegarde") {
                 Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Choix("Enregistrer", false, Modifier.weight(1f)) { export.launch("koalanotes-${java.time.LocalDate.now()}.json") }
-                    Choix("Restaurer", false, Modifier.weight(1f)) { import.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
+                    BoutonDessin(Dessin.ENREGISTRER, "Enregistrer", Modifier.weight(1f)) { export.launch("koalanotes-${java.time.LocalDate.now()}.json") }
+                    BoutonDessin(Dessin.RESTAURER, "Restaurer", Modifier.weight(1f)) { import.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
                 }
                 Text("Le fichier contient aussi tes notes privées.", color = Doux, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp, bottom = 5.dp))
             }
             Bloc("Application") {
-                Ligne({ Icon(Icons.Filled.Refresh, null, Petit, tint = Sombre) }, TEINTES[6].vif, "Rechercher une mise à jour", if (cherche) "Recherche…" else "Version ${BuildConfig.VERSION_NAME}") {
+                Ligne(Dessin.MAJ, "Rechercher une mise à jour", if (cherche) "Recherche…" else "Version ${BuildConfig.VERSION_NAME}") {
                     if (!cherche) {
                         cherche = true
                         scope.launch {
@@ -127,7 +177,7 @@ fun ReglagesScreen(
                         }
                     }
                 }
-                Ligne({ Icon(Icons.AutoMirrored.Filled.ExitToApp, null, Petit, tint = Sombre) }, TEINTES[3].vif, "Se déconnecter", "Connecté : ${moi.label}", rouge = true) { quitter = true }
+                Ligne(Dessin.QUITTER, "Se déconnecter", "Connecté : ${moi.label}", rouge = true) { quitter = true }
             }
             Spacer(Modifier.height(8.dp))
         }

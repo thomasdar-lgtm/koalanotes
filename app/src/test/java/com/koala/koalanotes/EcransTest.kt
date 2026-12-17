@@ -233,4 +233,15 @@ class EcransTest {
         r.onNodeWithContentDescription("Retour").performClick(); r.waitForIdle()
         assertEquals(listOf("clavier", "retour"), ordre.filterIndexed { i, x -> i == ordre.indexOf(x) })
     }
+
+    @Test fun reglagesClairEtInterrupteur() {
+        Theme.mode = "clair"
+        var v = false
+        montrer { ReglagesScreen(Who.THOMAS, UpdateState(), 0, false, { v = it }, {}, { "" }, { 0 }, {}, {}) }
+        r.onNode(isToggleable()).assertIsOff().performClick(); r.waitForIdle()
+        assertTrue(v); r.onNode(isToggleable()).assertIsOn()
+        photo("23-reglages-clair")
+        r.onNodeWithText("Privées dans le widget").performClick(); r.waitForIdle(); assertFalse(v)
+        Theme.mode = "sombre"
+    }
 }
