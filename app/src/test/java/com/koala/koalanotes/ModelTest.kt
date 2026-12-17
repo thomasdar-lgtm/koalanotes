@@ -95,4 +95,32 @@ class ModelTest {
     }
 
     @Test fun decocherRemetAAcheter() = assertEquals(0, liste.items[0].avecStatut(RECU).coche().statut)
+
+    private val achats = liste.copy(suivi = true)
+    private fun colis(id: String, statut: String, ref: String = "") = Colis(id, ref, "", "Colissimo", statut, statut, false)
+
+    @Test fun unColisCreeDepuisLaNoteSeRelieEtAvance() {
+        val r = appliquerColis(achats, listOf(colis("k1", "TRANSIT", "a")))
+        assertEquals("k1", r.items[0].colis); assertEquals(2, r.items[0].statut); assertEquals(0, r.items[1].statut)
+        assertEquals(r, appliquerColis(r, listOf(colis("k1", "TRANSIT", "a"))))
+        val livre = appliquerColis(r, listOf(colis("k1", "DELIVERED", "a")))
+        assertEquals(RECU, livre.items[0].statut); assertTrue(livre.items[0].fait)
+    }
+
+    @Test fun leStatutNeReculePas() {
+        val r = achats.copy(items = listOf(achats.items[0].copy(colis = "k1").avecStatut(RECU)))
+        assertEquals(RECU, appliquerColis(r, listOf(colis("k1", "INFO"))).items[0].statut)
+    }
+
+    @Test fun colisDelieOuInconnuNeChangeRien() {
+        val d = achats.copy(items = listOf(achats.items[0].copy(colis = DELIE), achats.items[1].copy(colis = "chez-cindy")))
+        assertEquals(d, appliquerColis(d, listOf(colis("k1", "DELIVERED", "a"))))
+        assertEquals(liste, appliquerColis(liste, listOf(colis("k1", "DELIVERED", "a"))))
+    }
+
+    @Test fun leColisSurvitALaSynchro() {
+        val x = achats.copy(items = listOf(achats.items[0].copy(colis = "k1"), achats.items[1]))
+        assertEquals(x, Note.fromMap("n1", x.toMap())); assertEquals(setOf("items.a.c"), differences(achats, x).keys)
+        assertEquals("k1", fusion(achats, x, achats).items[0].colis)
+    }
 }

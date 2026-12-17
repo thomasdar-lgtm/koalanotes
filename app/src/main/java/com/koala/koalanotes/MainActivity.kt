@@ -20,7 +20,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 sealed interface Screen {
     data object Accueil : Screen
@@ -90,6 +99,22 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
     val upd = remember { UpdateState() }
     LaunchedEffect(Unit) { upd.info = runCatching { Updater.check() }.getOrNull() }
 
+    // Colis de Koalacolis : relus à chaque retour dans l'appli et dès qu'ils changent
+    val ctx = LocalContext.current
+    var colis by remember { mutableStateOf<List<Colis>?>(null) }
+    var relire by remember { mutableStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { relire++ }
+    LaunchedEffect(relire) { colis = withContext(Dispatchers.IO) { Koalacolis.lire(ctx) } }
+    DisposableEffect(colis != null) {
+        val o = object : ContentObserver(Handler(Looper.getMainLooper())) { override fun onChange(selfChange: Boolean) { relire++ } }
+        if (colis != null) runCatching { ctx.contentResolver.registerContentObserver(Koalacolis.URI, true, o) }
+        onDispose { runCatching { ctx.contentResolver.unregisterContentObserver(o) } }
+    }
+    LaunchedEffect(colis, state.notes, state.loaded) {
+        val c = colis
+        if (state.loaded && !c.isNullOrEmpty()) state.actives.forEach { n -> repo.modifier(n, appliquerColis(n, c)) }
+    }
+
     fun nouvelle(liste: Boolean) {
         val n = Note(
             nouvelId("n"), repo.uid, moi.id, liste = liste, creeLe = System.currentTimeMillis(),
@@ -127,7 +152,7 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
             EditorScreen(
                 s.note, s.nouvelle, state.actives.firstOrNull { it.id == s.note.id }, moi, s.note.owner == repo.uid, state.tags,
                 onCreer = { repo.creer(it) }, onModifier = { a, b -> repo.modifier(a, b) }, onSupprimer = { repo.supprimer(it) },
-                onCorbeille = { jeter(it) }, onBack = { if (screen == s) screen = Screen.Accueil },
+                onCorbeille = { jeter(it) }, onBack = { if (screen == s) screen = Screen.Accueil }, colis = colis,
             )
         }
         Screen.Dictee -> DicteeScreen(

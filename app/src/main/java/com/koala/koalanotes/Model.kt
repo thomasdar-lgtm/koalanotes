@@ -15,6 +15,8 @@ const val RECU = 3
 data class Item(
     val id: String, val texte: String = "", val fait: Boolean = false, val ordre: Double = 0.0,
     val statut: Int = if (fait) RECU else 0,
+    /** Identifiant du colis dans Koalacolis (vide : aucun). */
+    val colis: String = "",
 ) {
     fun avecStatut(s: Int) = copy(statut = s, fait = s == RECU)
     fun coche() = avecStatut(if (fait) 0 else RECU)
@@ -66,7 +68,7 @@ data class Note(
     )
 
     companion object {
-        fun itemMap(i: Item) = mapOf("t" to i.texte, "f" to i.fait, "o" to i.ordre, "s" to i.statut)
+        fun itemMap(i: Item) = mapOf("t" to i.texte, "f" to i.fait, "o" to i.ordre, "s" to i.statut, "c" to i.colis)
 
         fun fromMap(id: String, m: Map<String, Any?>): Note? {
             val owner = m["owner"] as? String ?: return null
@@ -75,7 +77,7 @@ data class Note(
                 val fait = x["f"] == true
                 val s = ((x["s"] as? Number)?.toInt() ?: 0).coerceIn(0, RECU)
                 // Une ancienne version de l'appli ne change que la case : elle fait foi pour « reçu »
-                Item(k.toString(), x["t"] as? String ?: "", fait, (x["o"] as? Number)?.toDouble() ?: 0.0, if (fait) RECU else if (s == RECU) 0 else s)
+                Item(k.toString(), x["t"] as? String ?: "", fait, (x["o"] as? Number)?.toDouble() ?: 0.0, if (fait) RECU else if (s == RECU) 0 else s, x["c"] as? String ?: "")
             }
             return Note(
                 id, owner, m["auteur"] as? String ?: "", m["titre"] as? String ?: "", m["texte"] as? String ?: "",
@@ -113,6 +115,7 @@ fun differences(avant: Note, apres: Note): Map<String, Any?> {
             if (o.fait != n.fait) d["items.${n.id}.f"] = n.fait
             if (o.ordre != n.ordre) d["items.${n.id}.o"] = n.ordre
             if (o.statut != n.statut) d["items.${n.id}.s"] = n.statut
+            if (o.colis != n.colis) d["items.${n.id}.c"] = n.colis
         }
     }
     return d
@@ -133,6 +136,7 @@ fun fusion(base: Note, ici: Note, autre: Note): Note {
                     id,
                     if (xi.texte == xb.texte) xa.texte else xi.texte, etat.fait,
                     if (xi.ordre == xb.ordre) xa.ordre else xi.ordre, etat.statut,
+                    if (xi.colis == xb.colis) xa.colis else xi.colis,
                 )
             }
         }

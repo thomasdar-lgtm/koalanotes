@@ -8,6 +8,8 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>
+        <!-- Suivi des colis -->
+        <package android:name="com.koala.colis" />
         <!-- Service de dictée du téléphone -->
         <intent>
             <action android:name="android.speech.RecognitionService" />

@@ -69,6 +69,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,7 +88,7 @@ private val Phrases = KeyboardOptions(capitalization = KeyboardCapitalization.Se
 fun EditorScreen(
     depart: Note, nouvelle: Boolean, distante: Note?, moi: Who, aMoi: Boolean, tagsConnus: List<String>,
     onCreer: (Note) -> Unit, onModifier: (Note, Note) -> Unit, onSupprimer: (Note) -> Unit,
-    onCorbeille: (Note) -> Unit, onBack: () -> Unit,
+    onCorbeille: (Note) -> Unit, onBack: () -> Unit, colis: List<Colis>? = null,
 ) {
     val ctx = LocalContext.current
     val clavier = LocalSoftwareKeyboardController.current
@@ -166,7 +167,7 @@ fun EditorScreen(
                 Choix("Cases à cocher", !n.suivi) { n = n.copy(suivi = false) }
                 Choix("Suivi d'achats", n.suivi) { n = n.copy(suivi = true) }
             }
-            if (n.liste) ListeEditable(n, { n = it }, focusId) { focusId = it }
+            if (n.liste) ListeEditable(n, { n = it }, focusId, colis, { enregistrer() }) { focusId = it }
             else {
                 val fr = remember { FocusRequester() }
                 LaunchedEffect(focusId) { if (focusId == "texte") { delay(80); runCatching { fr.requestFocus() }; focusId = null } }
@@ -258,11 +259,13 @@ private fun Champ(
 )
 
 @Composable
-private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, onFocus: (String?) -> Unit) {
+private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, colis: List<Colis>?, onEnregistrer: () -> Unit, onFocus: (String?) -> Unit) {
     val focus = remember { mutableMapOf<String, FocusRequester>() }
     LaunchedEffect(focusId) {
         if (focusId != null) { delay(80); runCatching { focus[focusId]?.requestFocus() }; onFocus(null) }
     }
+    val ctx = LocalContext.current
+    var choixColis by remember { mutableStateOf<String?>(null) }
     var choixStatut by remember { mutableStateOf<String?>(null) }
     @Composable
     fun ligne(it: Item) = key(it.id) {
@@ -283,6 +286,17 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, onF
             )
             IconButton(onClick = { onNote(n.copy(items = n.items.filter { x -> x.id != it.id })) }, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Filled.Close, "Retirer ${it.texte}", Modifier.size(18.dp), tint = Doux)
+            }
+        }
+        if (n.suivi) colisDe(it, colis.orEmpty())?.let { c ->
+            Row(
+                Modifier.padding(start = 44.dp, bottom = 4.dp).clip(RoundedCornerShape(50)).background(Fond3)
+                    .clickable { Koalacolis.voir(ctx, c.id) }.padding(horizontal = 11.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icone(R.drawable.ic_colis, null, couleurStatut(c.etape), 15)
+                Spacer(Modifier.width(7.dp))
+                Text("${c.transporteur} · ${c.libelle}", color = Encre, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -308,7 +322,26 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, onF
         n.faits.forEach { ligne(it) }
     }
     n.items.firstOrNull { it.id == choixStatut }?.let { i ->
-        DialogueStatut(i, { s -> onNote(n.copy(items = n.items.map { if (it.id == i.id) it.avecStatut(s) else it })); choixStatut = null }, { choixStatut = null })
+        DialogueStatut(i, { s -> onNote(n.copy(items = n.items.map { if (it.id == i.id) it.avecStatut(s) else it })); choixStatut = null }, { choixStatut = null },
+            lie = colisDe(i, colis.orEmpty()),
+            onColis = {
+                choixStatut = null
+                if (colis == null) toast(ctx, "Installe ou mets à jour Koalacolis (1.22.0 minimum)") else choixColis = i.id
+            },
+            onDelier = { onNote(n.copy(items = n.items.map { if (it.id == i.id) it.copy(colis = DELIE) else it })); choixStatut = null },
+        )
+    }
+    n.items.firstOrNull { it.id == choixColis }?.let { i ->
+        DialogueColis(
+            colis.orEmpty().filter { !it.archive },
+            onChoix = { c -> onNote(appliquerColis(n.copy(items = n.items.map { if (it.id == i.id) it.copy(colis = c.id) else it }), colis.orEmpty())); choixColis = null },
+            onNouveau = {
+                // Le colis créé dans Koalacolis se reliera tout seul à cet élément
+                onNote(n.copy(items = n.items.map { if (it.id == i.id) it.copy(colis = "") else it }))
+                onEnregistrer(); choixColis = null; Koalacolis.ajouter(ctx, i)
+            },
+            onFermer = { choixColis = null },
+        )
     }
 }
 
@@ -320,7 +353,7 @@ private fun TitreStatut(s: Int, nb: Int) = Row(Modifier.fillMaxWidth().padding(t
 }
 
 @Composable
-private fun DialogueStatut(i: Item, onChoix: (Int) -> Unit, onFermer: () -> Unit) = AlertDialog(
+private fun DialogueStatut(i: Item, onChoix: (Int) -> Unit, onFermer: () -> Unit, lie: Colis?, onColis: () -> Unit, onDelier: () -> Unit) = AlertDialog(
     onDismissRequest = onFermer, containerColor = Fond2,
     title = { Text(i.texte.ifBlank { "Statut" }, color = Encre, fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 2) },
     text = {
@@ -336,6 +369,7 @@ private fun DialogueStatut(i: Item, onChoix: (Int) -> Unit, onFermer: () -> Unit
                     Text(t, color = Encre, fontSize = 17.sp, fontWeight = if (s == i.statut) FontWeight.Bold else FontWeight.Normal)
                 }
             }
+            LigneColis(if (lie == null) "Suivre un colis" else "Retirer le lien avec le colis", lie?.titre) { if (lie == null) onColis() else onDelier() }
         }
     },
     confirmButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
@@ -373,3 +407,34 @@ private fun PanneauTags(tags: List<String>, connus: List<String>, onTags: (List<
         }
     }
 }
+
+@Composable
+private fun LigneColis(texte: String, detail: String?, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onClick() }.padding(horizontal = 12.dp, vertical = 11.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Icone(R.drawable.ic_colis, null, Accent, 20)
+    Spacer(Modifier.width(14.dp))
+    Column {
+        Text(texte, color = Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        if (detail != null) Text(detail, color = Doux, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun DialogueColis(colis: List<Colis>, onChoix: (Colis) -> Unit, onNouveau: () -> Unit, onFermer: () -> Unit) = AlertDialog(
+    onDismissRequest = onFermer, containerColor = Fond2,
+    title = { Text("Quel colis ?", color = Encre, fontWeight = FontWeight.Bold, fontSize = 19.sp) },
+    text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LigneColis("Nouveau colis", "Saisir le numéro dans Koalacolis", onNouveau)
+            colis.forEach { c ->
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Fond3).clickable { onChoix(c) }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Text(c.titre, color = Encre, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${c.transporteur} · ${c.libelle}", color = Doux, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    },
+    confirmButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
+)

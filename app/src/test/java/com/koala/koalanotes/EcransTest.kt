@@ -181,4 +181,18 @@ class EcransTest {
     @Test fun accueilAvecSuivi() { montrer { accueil(NotesState(true, "T", listOf(cadeaux) + notes.drop(1))) }; photo("15-accueil-suivi") }
 
     @Test fun ecranDictee() { montrer { DicteeVue("Penser à réserver le restaurant pour samedi.", "et appeler le", true, null, null, {}, {}, {}) }; photo("16-dictee") }
+
+    @Test fun lienAvecKoalacolis() {
+        val colis = listOf(Colis("k1", "", "Commande thé", "Chronopost", "OUT", "En cours de livraison", false), Colis("k2", "i3", "Livre", "Mondial Relay", "PICKUP", "Disponible en point relais", false))
+        serveur = cadeaux
+        montrer { EditorScreen(cadeaux, false, serveur, Who.THOMAS, true, emptyList(), {}, { _, b -> serveur = b }, {}, {}, {}, colis) }
+        r.onNodeWithText("Mondial Relay · Disponible en point relais").assertExists()
+        r.onNodeWithContentDescription("Statut de Coffret de thé : Commandé", useUnmergedTree = true).performClick(); photo("17-statut-colis")
+        r.onNodeWithText("Suivre un colis").performClick(); photo("18-choix-colis")
+        r.onNodeWithText("Commande thé").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals("k1", serveur!!.items[1].colis); assertEquals(2, serveur!!.items[1].statut)
+        photo("19-note-colis")
+        val u = Koalacolis.nouveau(cadeaux.items[1])
+        assertEquals("Coffret de thé", u.getQueryParameter("nom")); assertEquals("0", u.getQueryParameter("envoi")); assertEquals("i2", u.getQueryParameter("ref"))
+    }
 }
