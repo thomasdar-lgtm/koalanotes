@@ -146,4 +146,21 @@ class EcransTest {
         r.mainClock.advanceTimeBy(1000); r.waitForIdle()
         assertEquals("Demander à Papa !", serveur!!.texte)
     }
+
+    /** S25 : 780 dp moins les barres du système ; texte normal puis agrandi. */
+    @Test fun reglagesSansDefilement() {
+        var echelle by mutableStateOf(1f)
+        montrer {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, echelle)) {
+                androidx.compose.foundation.layout.Box(Modifier.requiredHeight(660.dp)) { ReglagesScreen(Who.THOMAS, UpdateState(), 2, false, {}, {}, { "" }, { 0 }, {}, {}) }
+            }
+        }
+        for (e in listOf(1f, 1.15f)) {
+            echelle = e; r.waitForIdle()
+            val max = r.onNode(hasScrollAction()).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].maxValue()
+            assertEquals("défilement à l'échelle $e", 0f, max, 0.5f)
+        }
+        photo("12-reglages-660")
+    }
 }

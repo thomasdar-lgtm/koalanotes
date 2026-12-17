@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -38,13 +39,13 @@ import kotlinx.coroutines.launch
 
 @Composable
 private fun Bloc(titre: String, contenu: @Composable () -> Unit) {
-    Text(titre, color = Doux, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 6.dp))
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Fond2).padding(6.dp)) { contenu() }
+    Text(titre, color = Doux, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Fond2).padding(4.dp)) { contenu() }
 }
 
 @Composable
 private fun Ligne(titre: String, detail: String? = null, rouge: Boolean = false, droite: @Composable () -> Unit = {}, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onClick() }.padding(horizontal = 10.dp, vertical = 11.dp),
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onClick() }.heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 5.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
@@ -79,7 +80,7 @@ fun ReglagesScreen(
         UpdateBanner(upd)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Bloc("Apparence") {
-                Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("sombre" to "Sombre", "clair" to "Clair", "auto" to "Auto").forEach { (k, t) ->
                         Choix(t, Theme.mode == k, Modifier.weight(1f)) { Theme.changer(ctx, k) }
                     }
@@ -88,11 +89,14 @@ fun ReglagesScreen(
             Bloc("Notes") {
                 Ligne("Corbeille", if (nbCorbeille == 0) "Vide" else "$nbCorbeille note(s), gardées 30 jours") { onCorbeille() }
                 fun bascule(v: Boolean) { widget = v; onWidgetPrivees(v) }
-                Ligne("Notes privées dans le widget", "Si activé, elles se voient sur l'écran d'accueil", droite = { Switch(widget, { bascule(it) }) }) { bascule(!widget) }
+                Ligne("Notes privées dans le widget", if (widget) "Visibles sur l'écran d'accueil" else "Masquées", droite = { Switch(widget, { bascule(it) }) }) { bascule(!widget) }
             }
             Bloc("Sauvegarde") {
-                Ligne("Enregistrer une copie", "Le fichier contient aussi tes notes privées") { export.launch("koalanotes-${java.time.LocalDate.now()}.json") }
-                Ligne("Restaurer une copie") { import.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
+                Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Choix("Enregistrer", false, Modifier.weight(1f)) { export.launch("koalanotes-${java.time.LocalDate.now()}.json") }
+                    Choix("Restaurer", false, Modifier.weight(1f)) { import.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
+                }
+                Text("Le fichier contient aussi tes notes privées.", color = Doux, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp, bottom = 5.dp))
             }
             Bloc("Application") {
                 Ligne("Rechercher une mise à jour", if (cherche) "Recherche…" else "Version ${BuildConfig.VERSION_NAME}") {
@@ -108,7 +112,7 @@ fun ReglagesScreen(
                 }
                 Ligne("Se déconnecter", "Connecté : ${moi.label}", rouge = true) { quitter = true }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(8.dp))
         }
     }
     if (quitter) Confirmer("Se déconnecter ?", "Tes notes restent en ligne. Il faudra ton e-mail et ton mot de passe pour revenir.", "Se déconnecter", { quitter = false; onSignOut() }, { quitter = false })
