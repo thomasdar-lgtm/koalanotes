@@ -49,11 +49,21 @@ android {
         unitTests.all {
             it.systemProperty("roborazzi.test.record", "true")
             it.maxHeapSize = "3g"
+            it.dependsOn("androidPourTests")
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("android-tests").get().asFile.path)
         }
     }
 }
 
+val androidTests by configurations.creating { isTransitive = false }
+tasks.register<Copy>("androidPourTests") {
+    from(androidTests)
+    into(layout.buildDirectory.dir("android-tests"))
+}
+
 dependencies {
+    androidTests("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
     val bom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(bom)
     implementation("androidx.compose.ui:ui")
