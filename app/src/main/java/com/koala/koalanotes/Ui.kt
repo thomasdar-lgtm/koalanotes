@@ -155,7 +155,7 @@ fun Modifier.fondAppli(): Modifier = this.background(Fond).drawBehind {
 
 /** Papier à points, très discret, derrière le texte d'une note. */
 fun Modifier.papier(): Modifier = drawWithCache {
-    val pas = 22.dp.toPx(); val pts = buildList { var y = pas; while (y < size.height) { var x = pas; while (x < size.width) { add(Offset(x, y)); x += pas }; y += pas } }
+    val pas = 22.dp.toPx(); val w = size.width; val h = size.height; val pts = buildList { var y = pas; while (y < h) { var x = pas; while (x < w) { add(Offset(x, y)); x += pas }; y += pas } }
     val c = Encre.copy(alpha = if (Theme.clair) 0.10f else 0.07f)
     onDrawBehind { drawPoints(pts, PointMode.Points, c, 1.6.dp.toPx(), StrokeCap.Round) }
 }
