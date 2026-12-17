@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 private fun Bloc(titre: String, contenu: @Composable () -> Unit) {
-    Text(titre, color = Doux, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp))
+    Text(titre, color = Doux, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 3.dp))
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Fond2).padding(4.dp)) { contenu() }
 }
 
