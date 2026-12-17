@@ -1,5 +1,11 @@
 package com.koala.koalanotes
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -79,6 +85,8 @@ class Dictee(private val apres: (Long, () -> Unit) -> Unit, creer: (Dictee) -> M
     var partiel by mutableStateOf("")
     var ecoute by mutableStateOf(false)
     var erreur by mutableStateOf<String?>(null)
+    /** Volume de la voix, de 0 à 1 (animation du micro). */
+    var niveau by mutableStateOf(0f)
     private var silences = 0
     private var occupes = 0
     private var fini = false
@@ -133,7 +141,7 @@ private class MoteurAndroid(private val ctx: Context, private val d: Dictee) : M
     override fun onError(error: Int) = d.echec(error)
     override fun onReadyForSpeech(params: Bundle?) {}
     override fun onBeginningOfSpeech() {}
-    override fun onRmsChanged(rmsdB: Float) {}
+    override fun onRmsChanged(rmsdB: Float) { d.niveau = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f) }
     override fun onBufferReceived(buffer: ByteArray?) {}
     override fun onEndOfSpeech() {}
     override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -170,38 +178,48 @@ fun DicteeScreen(onTerminer: (String) -> Unit, onAnnuler: () -> Unit) {
     DicteeVue(
         d.texte, d.partiel, d.ecoute, if (refuse) "Autorise le micro pour dicter une note." else d.erreur,
         if (refuse) ({ ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) else null,
-        { if (d.ecoute) d.pause() else demarrer() }, { terminer() }, { sorti = true; onAnnuler() },
+        { if (d.ecoute) d.pause() else demarrer() }, { terminer() }, { sorti = true; onAnnuler() }, d.niveau,
     )
 }
 
 @Composable
 fun DicteeVue(
     texte: String, partiel: String, ecoute: Boolean, erreur: String?, onReglages: (() -> Unit)?,
-    onMicro: () -> Unit, onTerminer: () -> Unit, onAnnuler: () -> Unit,
-) = Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text("Note vocale", color = Encre, fontWeight = FontWeight.Black, fontSize = 22.sp, modifier = Modifier.fillMaxWidth())
+    onMicro: () -> Unit, onTerminer: () -> Unit, onAnnuler: () -> Unit, niveau: Float = 0f,
+) = Column(Modifier.fillMaxSize().fondAppli().safeDrawingPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Text("Note vocale", color = Encre, fontFamily = Titres, fontWeight = FontWeight.Black, fontSize = 24.sp, modifier = Modifier.fillMaxWidth())
     Spacer(Modifier.height(16.dp))
     val defile = rememberScrollState()
     LaunchedEffect(defile.maxValue) { defile.animateScrollTo(defile.maxValue) }
     Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(defile)) {
-        if (texte.isBlank() && partiel.isBlank()) Text(if (ecoute) "Parle, j'écris…" else "Touche le micro pour parler.", color = Doux, fontSize = 20.sp)
+        if (texte.isBlank() && partiel.isBlank()) Text(if (ecoute) "Parle, j'écris…" else "Touche le micro pour parler.", color = Doux, fontSize = 22.sp)
         else Text(
             buildAnnotatedString {
                 append(texte)
                 val suite = ajouterDicte(texte, partiel).removePrefix(texte.trimEnd())
                 if (partiel.isNotBlank()) withStyle(SpanStyle(color = Doux)) { append(suite) }
             },
-            color = Encre, fontSize = 20.sp, lineHeight = 29.sp,
+            color = Encre, fontSize = 22.sp, lineHeight = 32.sp,
         )
     }
     if (erreur != null) Text(erreur, color = Rouge, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp))
     if (onReglages != null) TextButton(onClick = onReglages) { Text("Ouvrir les autorisations", fontWeight = FontWeight.Bold) }
     Spacer(Modifier.height(12.dp))
-    Box(
-        Modifier.size(92.dp).clip(CircleShape).background(if (ecoute) Rouge else Fond3).clickable(onClickLabel = if (ecoute) "Pause" else "Dicter") { onMicro() },
-        contentAlignment = Alignment.Center,
-    ) { Icone(R.drawable.ic_micro, if (ecoute) "Mettre en pause" else "Dicter", if (ecoute) Sombre else Encre, 42) }
-    Text(if (ecoute) "J'écoute" else "En pause", color = Doux, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
+    // Les anneaux suivent la voix
+    val voix by animateFloatAsState(if (ecoute) 0.35f + niveau * 0.65f else 0f, spring(stiffness = 260f), label = "voix")
+    Box(Modifier.size(176.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val r0 = 46.dp.toPx(); val r1 = size.minDimension / 2
+            drawCircle(Jaune.copy(alpha = 0.14f), r0 + (r1 - r0) * voix)
+            drawCircle(Jaune.copy(alpha = 0.26f), r0 + (r1 - r0) * voix * 0.55f)
+        }
+        Box(
+            Modifier.size(92.dp).clip(CircleShape).background(if (ecoute) Brush.verticalGradient(listOf(Color(0xFFFFD84D), Color(0xFFFFBB00))) else SolidColor(Fond3))
+                .clickable(onClickLabel = if (ecoute) "Pause" else "Dicter") { onMicro() },
+            contentAlignment = Alignment.Center,
+        ) { Icone(R.drawable.ic_micro, if (ecoute) "Mettre en pause" else "Dicter", if (ecoute) Sombre else Encre, 42) }
+    }
+    Text(if (ecoute) "J'écoute" else "En pause", color = if (ecoute) Accent else Doux, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 18.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = onAnnuler, modifier = Modifier.weight(1f)) { Text("Annuler", color = Doux, fontSize = 16.sp) }
         Button(onClick = onTerminer, modifier = Modifier.weight(1f).height(52.dp)) { Text("Terminer", fontWeight = FontWeight.Black, fontSize = 16.sp) }

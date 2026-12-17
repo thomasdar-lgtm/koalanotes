@@ -1,5 +1,18 @@
 package com.koala.koalanotes
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,21 +52,25 @@ import kotlinx.coroutines.launch
 
 @Composable
 private fun Bloc(titre: String, contenu: @Composable () -> Unit) {
-    Text(titre, color = Doux, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 3.dp))
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Fond2).padding(4.dp)) { contenu() }
+    Text(titre, color = Doux, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 5.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Fond2).border(1.dp, Trait, RoundedCornerShape(22.dp)).padding(6.dp)) { contenu() }
 }
 
 @Composable
-private fun Ligne(titre: String, detail: String? = null, rouge: Boolean = false, droite: @Composable () -> Unit = {}, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onClick() }.heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 5.dp),
+private fun Ligne(icone: @Composable () -> Unit, ton: Color, titre: String, detail: String? = null, rouge: Boolean = false, droite: @Composable () -> Unit = {}, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onClick() }.heightIn(min = 50.dp).padding(horizontal = 8.dp, vertical = 5.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
+    Box(Modifier.size(38.dp).clip(RoundedCornerShape(13.dp)).background(ton), contentAlignment = Alignment.Center) { icone() }
+    Spacer(Modifier.width(13.dp))
     Column(Modifier.weight(1f)) {
-        Text(titre, color = if (rouge) Rouge else Encre, fontSize = 16.sp)
+        Text(titre, fontWeight = FontWeight.Bold, color = if (rouge) Rouge else Encre, fontSize = 16.sp)
         if (detail != null) Text(detail, color = Doux, fontSize = 13.sp)
     }
     droite()
 }
+
+private val Petit = Modifier.size(21.dp)
 
 @Composable
 fun ReglagesScreen(
@@ -75,7 +92,7 @@ fun ReglagesScreen(
             .onFailure { toast(ctx, "Ce fichier n'est pas une sauvegarde Koalanotes") }
     }
     BackHandler { onBack() }
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().fondAppli().safeDrawingPadding()) {
         BarreTitre("Réglages", onBack)
         UpdateBanner(upd)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -87,9 +104,9 @@ fun ReglagesScreen(
                 }
             }
             Bloc("Notes") {
-                Ligne("Corbeille", if (nbCorbeille == 0) "Vide" else "$nbCorbeille note(s), gardées 30 jours") { onCorbeille() }
+                Ligne({ Icon(Icons.Filled.Delete, null, Petit, tint = Sombre) }, TEINTES[2].vif, "Corbeille", if (nbCorbeille == 0) "Vide" else "$nbCorbeille note(s), gardées 30 jours") { onCorbeille() }
                 fun bascule(v: Boolean) { widget = v; onWidgetPrivees(v) }
-                Ligne("Notes privées dans le widget", if (widget) "Visibles sur l'écran d'accueil" else "Masquées", droite = { Switch(widget, { bascule(it) }) }) { bascule(!widget) }
+                Ligne({ Icon(Icons.Filled.Lock, null, Petit, tint = Sombre) }, TEINTES[5].vif, "Privées dans le widget", if (widget) "Visibles sur l'écran d'accueil" else "Masquées", droite = { Switch(widget, { bascule(it) }) }) { bascule(!widget) }
             }
             Bloc("Sauvegarde") {
                 Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -99,7 +116,7 @@ fun ReglagesScreen(
                 Text("Le fichier contient aussi tes notes privées.", color = Doux, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp, bottom = 5.dp))
             }
             Bloc("Application") {
-                Ligne("Rechercher une mise à jour", if (cherche) "Recherche…" else "Version ${BuildConfig.VERSION_NAME}") {
+                Ligne({ Icon(Icons.Filled.Refresh, null, Petit, tint = Sombre) }, TEINTES[6].vif, "Rechercher une mise à jour", if (cherche) "Recherche…" else "Version ${BuildConfig.VERSION_NAME}") {
                     if (!cherche) {
                         cherche = true
                         scope.launch {
@@ -110,7 +127,7 @@ fun ReglagesScreen(
                         }
                     }
                 }
-                Ligne("Se déconnecter", "Connecté : ${moi.label}", rouge = true) { quitter = true }
+                Ligne({ Icon(Icons.AutoMirrored.Filled.ExitToApp, null, Petit, tint = Sombre) }, TEINTES[3].vif, "Se déconnecter", "Connecté : ${moi.label}", rouge = true) { quitter = true }
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -122,18 +139,21 @@ fun ReglagesScreen(
 fun CorbeilleScreen(notes: List<Note>, onRestaurer: (Note) -> Unit, onSupprimer: (List<Note>) -> Unit, onBack: () -> Unit) {
     var aSupprimer by remember { mutableStateOf<List<Note>>(emptyList()) }
     BackHandler { onBack() }
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().fondAppli().safeDrawingPadding()) {
         BarreTitre("Corbeille", onBack)
-        if (notes.isEmpty()) Text("La corbeille est vide.", color = Doux, fontSize = 15.sp, modifier = Modifier.padding(20.dp))
+        if (notes.isEmpty()) Column(Modifier.fillMaxWidth().padding(top = 110.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(painterResource(R.drawable.logo), null, Modifier.size(120.dp))
+            Text("La corbeille est vide", color = Encre, fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 18.dp))
+        }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             notes.forEach { n ->
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Fond2).padding(start = 14.dp, end = 8.dp, top = 12.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(pinceauNote(n.couleur)).border(1.dp, Trait, RoundedCornerShape(20.dp)).padding(start = 16.dp, end = 8.dp, top = 14.dp)) {
                     Text(
                         n.titre.ifBlank { n.copy(titre = "").versTexte().lines().firstOrNull().orEmpty().ifBlank { "Note" } },
                         color = Encre, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Encore ${joursRestants(n, System.currentTimeMillis())} j", color = Doux, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text("Encore ${joursRestants(n, System.currentTimeMillis())} j", color = Discret, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         TextButton(onClick = { aSupprimer = listOf(n) }) { Text("Supprimer", color = Rouge) }
                         TextButton(onClick = { onRestaurer(n) }) { Text("Restaurer", fontWeight = FontWeight.Bold) }
                     }

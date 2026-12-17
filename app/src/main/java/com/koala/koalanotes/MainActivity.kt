@@ -1,5 +1,14 @@
 package com.koala.koalanotes
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import android.content.Intent
 import android.graphics.Color.TRANSPARENT
 import android.os.Build
@@ -86,9 +95,9 @@ class MainActivity : ComponentActivity() {
 fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) {
     var signedIn by remember { mutableStateOf(repo.signedIn) }
     var moiEtat by remember { mutableStateOf(repo.moi) }
-    if (!signedIn) { LoginScreen(repo) { signedIn = true }; return }
+    if (!signedIn) { Box(Modifier.fondAppli()) { LoginScreen(repo) { signedIn = true } }; return }
     val moi = moiEtat
-    if (moi == null) { WhoScreen { repo.moi = it; moiEtat = it }; return }
+    if (moi == null) { Box(Modifier.fondAppli()) { WhoScreen { repo.moi = it; moiEtat = it } }; return }
 
     val state by repo.state.collectAsState()
     var screen by remember { mutableStateOf<Screen>(Screen.Accueil) }
@@ -130,6 +139,7 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
             "note" -> { nouvelle(false); onDemandeFaite() }
             "liste" -> { nouvelle(true); onDemandeFaite() }
             "vocal" -> { screen = Screen.Dictee; onDemandeFaite() }
+            "accueil" -> { if (screen !is Screen.Edition) screen = Screen.Accueil; onDemandeFaite() }
             "ouvrir" -> if (state.loaded) {
                 state.actives.firstOrNull { it.id == demande.second }?.let { screen = Screen.Edition(it, false) }
                 onDemandeFaite()
@@ -137,7 +147,15 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
         }
     }
 
-    when (val s = screen) {
+    val grille = rememberLazyStaggeredGridState()
+    AnimatedContent(
+        screen, label = "écran",
+        contentKey = { if (it is Screen.Edition) it.note.id else it.toString() },
+        transitionSpec = {
+            if (targetState == Screen.Accueil) fadeIn(tween(200)) togetherWith (fadeOut(tween(180)) + scaleOut(tween(200), 0.94f))
+            else (fadeIn(tween(200)) + scaleIn(tween(220), 0.94f)) togetherWith fadeOut(tween(160))
+        },
+    ) { s -> when (s) {
         Screen.Accueil -> {
             BackHandler(recherche.isNotEmpty() || filtre != Filtre.Toutes) { recherche = ""; filtre = Filtre.Toutes }
             HomeScreen(
@@ -145,7 +163,7 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
                 onOuvrir = { screen = Screen.Edition(it, false) }, onNouvelle = { nouvelle(it) }, onVocal = { screen = Screen.Dictee },
                 onModifier = { a, b -> repo.modifier(a, b) }, onCorbeille = { jeter(it) },
                 onReglages = { screen = Screen.Reglages }, onRelancer = { repo.relancer() },
-                annuler = jetee?.let { n -> { repo.modifier(n.copy(corbeille = 1), n.copy(corbeille = 0)); jetee = null } },
+                grille = grille, annuler = jetee?.let { n -> { repo.modifier(n.copy(corbeille = 1), n.copy(corbeille = 0)); jetee = null } },
             )
         }
         is Screen.Edition -> key(s.note.id) {
@@ -172,5 +190,5 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
         Screen.Corbeille -> CorbeilleScreen(
             state.corbeille, { repo.modifier(it, it.copy(corbeille = 0)) }, { l -> l.forEach { repo.supprimer(it) } }, { screen = Screen.Reglages },
         )
-    }
+    } }
 }

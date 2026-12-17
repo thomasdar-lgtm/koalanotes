@@ -1,5 +1,17 @@
 package com.koala.koalanotes
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +44,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -62,38 +73,48 @@ fun HomeScreen(
     onOuvrir: (Note) -> Unit, onNouvelle: (Boolean) -> Unit, onVocal: () -> Unit,
     onModifier: (Note, Note) -> Unit, onCorbeille: (Note) -> Unit,
     onReglages: () -> Unit, onRelancer: () -> Unit,
-    annuler: (() -> Unit)? = null,
+    annuler: (() -> Unit)? = null, grille: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
 ) {
     var actions by remember { mutableStateOf<String?>(null) }
     val l = remember(state.notes, filtre, recherche) { visibles(state.notes, filtre, recherche) }
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Logo(22)
-            Spacer(Modifier.weight(1f))
-            if (state.pending) Text("À envoyer…", color = Doux, fontSize = 12.sp)
-            IconButton(onClick = onReglages) { Icon(Icons.Filled.Settings, "Réglages", tint = Encre) }
+    Column(Modifier.fillMaxSize().fondAppli().safeDrawingPadding()) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.logo), null, Modifier.size(52.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Marque(24)
+                val nb = state.actives.size
+                Text(
+                    if (state.pending) "Envoi en attente…" else if (nb == 0) "Bonjour ${moi.label}" else "$nb note" + if (nb > 1) "s" else "",
+                    color = Doux, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                )
+            }
+            BoutonRond(onReglages) { Icon(Icons.Filled.Settings, "Réglages", Modifier.size(22.dp), tint = Encre) }
         }
         UpdateBanner(upd)
         state.error?.let {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(Fond2).padding(start = 14.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(Fond2)
+                    .border(1.dp, Rouge.copy(alpha = 0.5f), RoundedCornerShape(18.dp)).padding(start = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(it, color = Rouge, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+                Text(it, color = Rouge, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
                 TextButton(onClick = onRelancer) { Text("Réessayer", fontWeight = FontWeight.Bold) }
             }
         }
         // Recherche
+        var actif by remember { mutableStateOf(false) }
+        val contour by animateColorAsState(if (actif) Bleu else Trait, label = "recherche")
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(48.dp).clip(RoundedCornerShape(50))
-                .background(Fond2).border(1.dp, Fond3, RoundedCornerShape(50)).padding(start = 14.dp, end = 4.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(50.dp).clip(CircleShape)
+                .background(if (Theme.clair) Fond2 else Voile).border(if (actif) 2.dp else 1.dp, contour, CircleShape).padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Search, null, Modifier.size(20.dp), tint = Doux)
+            Icon(Icons.Filled.Search, null, Modifier.size(21.dp), tint = if (actif) Bleu else Doux)
             Spacer(Modifier.width(10.dp))
             BasicTextField(
-                recherche, onRecherche, Modifier.weight(1f), singleLine = true,
-                textStyle = TextStyle(color = Encre, fontSize = 16.sp), cursorBrush = SolidColor(Accent),
+                recherche, onRecherche, Modifier.weight(1f).onFocusChanged { actif = it.isFocused }, singleLine = true,
+                textStyle = TextStyle(color = Encre, fontSize = 16.sp, fontFamily = Corps, fontWeight = FontWeight.SemiBold), cursorBrush = SolidColor(Accent),
                 decorationBox = { champ ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (recherche.isEmpty()) Text("Rechercher dans mes notes", color = Doux, fontSize = 16.sp)
@@ -104,7 +125,7 @@ fun HomeScreen(
             if (recherche.isNotEmpty()) IconButton(onClick = { onRecherche("") }) { Icon(Icons.Filled.Close, "Effacer la recherche", tint = Doux) }
         }
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { Choix("Toutes", filtre == Filtre.Toutes) { onFiltre(Filtre.Toutes) } }
             item { Choix("Privées", filtre == Filtre.Privees) { onFiltre(if (filtre == Filtre.Privees) Filtre.Toutes else Filtre.Privees) } }
@@ -116,41 +137,51 @@ fun HomeScreen(
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (l.isEmpty()) {
-                Text(
-                    when {
-                        !state.loaded -> "Chargement…"
-                        recherche.isNotBlank() -> "Aucune note ne contient « $recherche »."
-                        filtre != Filtre.Toutes -> "Aucune note ici."
-                        else -> "Aucune note pour l'instant.\nTouche « Note » ou « Liste » pour commencer."
-                    },
-                    color = Doux, fontSize = 15.sp, textAlign = TextAlign.Center,
-                    modifier = Modifier.align(Alignment.Center).padding(32.dp),
-                )
-            } else LazyVerticalStaggeredGrid(
-                StaggeredGridCells.Adaptive(160.dp), Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalItemSpacing = 8.dp,
-            ) {
-                items(l, key = { it.id }) { n ->
-                    CarteNote(n, state.aMoi(n), moi, { onOuvrir(n) }, { actions = n.id })
+                Column(Modifier.align(Alignment.Center).padding(start = 32.dp, end = 32.dp, bottom = 90.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (state.loaded) { Image(painterResource(R.drawable.logo), null, Modifier.size(132.dp)); Spacer(Modifier.height(20.dp)) }
+                    val (titre, texte) = when {
+                        !state.loaded -> "Chargement…" to ""
+                        recherche.isNotBlank() -> "Rien trouvé" to "Aucune note ne contient « $recherche »."
+                        filtre != Filtre.Toutes -> "Rien ici" to "Aucune note ne correspond à ce filtre."
+                        else -> "Ta première note t'attend" to "Écris, dicte ou fais une liste avec les boutons du bas."
+                    }
+                    Text(titre, color = Encre, fontSize = 20.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                    if (texte.isNotEmpty()) Text(texte, color = Doux, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                }
+            } else {
+                val epinglees = l.filter { it.epingle }; val autres = l.filter { !it.epingle }
+                LazyVerticalStaggeredGrid(
+                    StaggeredGridCells.Adaptive(160.dp), Modifier.fillMaxSize(), state = grille,
+                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 100.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalItemSpacing = 10.dp,
+                ) {
+                    val titres = epinglees.isNotEmpty() && autres.isNotEmpty()
+                    if (titres) item(key = "t1", span = StaggeredGridItemSpan.FullLine) { TitreRang("Épinglées") }
+                    items(epinglees, key = { it.id }) { n -> CarteNote(n, state.aMoi(n), moi, Modifier.animateItem(), { onOuvrir(n) }, { actions = n.id }) }
+                    if (titres) item(key = "t2", span = StaggeredGridItemSpan.FullLine) { TitreRang("Notes") }
+                    items(autres, key = { it.id }) { n -> CarteNote(n, state.aMoi(n), moi, Modifier.animateItem(), { onOuvrir(n) }, { actions = n.id }) }
                 }
             }
-            if (annuler != null) Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(14.dp))
-                    .background(Fond3).padding(start = 16.dp, end = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Note mise à la corbeille", color = Encre, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = annuler) { Text("Annuler", fontWeight = FontWeight.Bold) }
+            // Les notes s'effacent doucement sous les boutons
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(120.dp).background(Brush.verticalGradient(listOf(Fond.copy(alpha = 0f), Fond))))
+            Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                if (annuler != null) Row(
+                    Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(20.dp)).background(Fond3).padding(start = 18.dp, end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Note mise à la corbeille", color = Encre, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = annuler) { Text("Annuler", fontWeight = FontWeight.Bold) }
+                }
+                Row(
+                    Modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp)).background(Fond2)
+                        .border(1.dp, Trait, RoundedCornerShape(28.dp)).padding(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    GrosBouton("Liste", R.drawable.ic_coche, false, Modifier.weight(1f)) { onNouvelle(true) }
+                    GrosBouton(null, R.drawable.ic_micro, false, Modifier.width(62.dp), "Note vocale") { onVocal() }
+                    GrosBouton("Note", R.drawable.ic_texte, true, Modifier.weight(1f)) { onNouvelle(false) }
+                }
             }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GrosBouton("Liste", R.drawable.ic_coche, false, Modifier.weight(1f)) { onNouvelle(true) }
-            Box(
-                Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(Fond3).clickable { onVocal() },
-                contentAlignment = Alignment.Center,
-            ) { Icone(R.drawable.ic_micro, "Note vocale", Encre, 24) }
-            GrosBouton("Note", R.drawable.ic_texte, true, Modifier.weight(1f)) { onNouvelle(false) }
         }
     }
     state.notes.firstOrNull { it.id == actions }?.let { n ->
@@ -159,55 +190,66 @@ fun HomeScreen(
 }
 
 @Composable
-private fun GrosBouton(texte: String, icone: Int, principal: Boolean, modifier: Modifier, onClick: () -> Unit) = Row(
-    modifier.height(54.dp).clip(RoundedCornerShape(18.dp)).background(if (principal) Jaune else Fond3).clickable { onClick() },
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-) {
-    val c = if (principal) Sombre else Encre
-    Icone(icone, null, c, 22)
-    Spacer(Modifier.width(10.dp))
-    Text(texte, color = c, fontWeight = FontWeight.Black, fontSize = 17.sp)
+private fun TitreRang(t: String) = Text(t, color = Doux, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
+
+@Composable
+private fun GrosBouton(texte: String?, icone: Int, principal: Boolean, modifier: Modifier, description: String? = null, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Row(
+        modifier.rebond(source).height(52.dp).clip(RoundedCornerShape(21.dp))
+            .background(if (principal) Brush.verticalGradient(listOf(Color(0xFFFFD84D), Color(0xFFFFBB00))) else SolidColor(Fond3))
+            .clickable(source, LocalIndication.current) { onClick() },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        val c = if (principal) Sombre else Encre
+        Icone(icone, description, c, 22)
+        if (texte != null) { Spacer(Modifier.width(9.dp)); Text(texte, color = c, fontWeight = FontWeight.Black, fontSize = 17.sp) }
+    }
 }
+
+private val Pli = 22.dp
+private val Page = FormePage(20.dp, Pli)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CarteNote(n: Note, aMoi: Boolean, moi: Who, onClick: () -> Unit, onLong: () -> Unit) = Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(fondNote(n.couleur))
-        .border(1.dp, if (n.couleur == 0) Fond3 else fondNote(n.couleur), RoundedCornerShape(16.dp))
-        .combinedClickable(onLongClick = onLong, onLongClickLabel = "Actions", onClick = onClick).padding(12.dp),
-    verticalArrangement = Arrangement.spacedBy(5.dp),
-) {
-    if (n.titre.isNotBlank() || n.epingle) Row {
-        Text(n.titre, color = Encre, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (n.epingle) Icone(R.drawable.ic_epingle, "Épinglée", Accent, 18)
-    }
-    if (n.liste) {
-        n.aFaire.filter { it.texte.isNotBlank() }.take(7).forEach {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (n.suivi) Box(Modifier.padding(horizontal = 2.dp).size(11.dp).clip(CircleShape).background(couleurStatut(it.statut)))
-                else Icone(R.drawable.ic_case, null, Doux, 15)
-                Spacer(Modifier.width(6.dp))
-                Text(it.texte, color = Encre, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+private fun CarteNote(n: Note, aMoi: Boolean, moi: Who, modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Column(
+        modifier.fillMaxWidth().rebond(source).then(if (Theme.clair) Modifier.shadow(3.dp, Page) else Modifier).clip(Page).background(pinceauNote(n.couleur))
+            .coinCorne(teinte(n.couleur).vif, Pli).border(1.dp, Trait, Page)
+            .combinedClickable(source, LocalIndication.current, onLongClick = onLong, onLongClickLabel = "Actions", onClick = onClick).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        if (n.titre.isNotBlank() || n.epingle) Row {
+            Text(n.titre, color = Encre, fontWeight = FontWeight.Black, fontSize = 17.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (n.epingle) Icone(R.drawable.ic_epingle, "Épinglée", Accent, 18)
         }
-        val reste = (n.aFaire.count { it.texte.isNotBlank() } - 7).coerceAtLeast(0)
-        val infos = if (n.suivi) (1..RECU).mapNotNull { s ->
-            n.items.count { it.statut == s && it.texte.isNotBlank() }.takeIf { it > 0 }?.let { "$it ${listOf("", "commandé", "expédié", "reçu")[s]}" + if (it > 1) "s" else "" }
-        } else listOfNotNull(
-            if (reste > 0) "+ $reste à faire" else null,
-            n.faits.size.takeIf { it > 0 }?.let { "$it coché" + if (it > 1) "s" else "" },
-        )
-        if (infos.isNotEmpty()) Text(infos.joinToString(" · "), color = Doux, fontSize = 12.sp, lineHeight = 16.sp)
-    } else if (n.texte.isNotBlank()) Text(n.texte.trim(), color = Encre, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 9, overflow = TextOverflow.Ellipsis)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (n.partage) Icone(R.drawable.ic_deux, "Partagée", Vert, 15)
-        else Icon(Icons.Filled.Lock, "Privée", Modifier.size(13.dp), tint = Doux)
-        Spacer(Modifier.width(6.dp))
-        Text(
-            listOfNotNull(if (!aMoi) "par ${Who.of(n.auteur)?.label ?: moi.autre.label}" else null, n.tags.takeIf { it.isNotEmpty() }?.joinToString(" ") { "#$it" })
-                .joinToString(" · "),
-            color = Doux, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        if (n.liste) {
+            n.aFaire.filter { it.texte.isNotBlank() }.take(7).forEach {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (n.suivi) Pastille(it.statut, 19) else Case(false, 16)
+                    Spacer(Modifier.width(8.dp))
+                    Text(it.texte, color = Encre, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            val total = n.items.count { it.texte.isNotBlank() }; val reste = n.aFaire.count { it.texte.isNotBlank() } - 7
+            if (reste > 0) Text("+ $reste autre" + if (reste > 1) "s" else "", color = Discret, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (total > 0) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+                Progression(n, Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Text("${total - n.aFaire.count { it.texte.isNotBlank() }}/$total", color = Discret, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        } else if (n.texte.isNotBlank()) Text(n.texte.trim(), color = Encre, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 9, overflow = TextOverflow.Ellipsis)
+        if (n.tags.isNotEmpty()) Text(n.tags.joinToString("  ") { "#$it" }, color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 16.dp)) {
+            if (n.partage) Icone(R.drawable.ic_deux, "Partagée", Vert, 16)
+            else Icon(Icons.Filled.Lock, "Privée", Modifier.size(13.dp), tint = Discret)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                listOfNotNull(if (!aMoi) Who.of(n.auteur)?.label ?: moi.autre.label else null, if (n.majLe > 0) quandCourt(n.majLe) else null).joinToString(" · "),
+                color = Discret, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -219,33 +261,28 @@ private fun ActionsNote(n: Note, aMoi: Boolean, moi: Who, onModifier: (Note) -> 
         ConfirmerPartage(moi, { onModifier(n.copy(partage = true)); onFermer() }, { confirmer = false })
         return
     }
-    AlertDialog(
-        onDismissRequest = onFermer, containerColor = Fond2,
-        title = { Text(n.titre.ifBlank { "Note" }, color = Encre, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        text = {
-            Column {
-                Couleurs(n.couleur) { onModifier(n.copy(couleur = it)) }
-                Spacer(Modifier.height(8.dp))
-                LigneAction(if (n.epingle) "Désépingler" else "Épingler en haut", res = R.drawable.ic_epingle) { onModifier(n.copy(epingle = !n.epingle)); onFermer() }
-                if (aMoi) {
-                    if (n.partage) LigneAction("Rendre privée", Icons.Filled.Lock) { onModifier(n.copy(partage = false)); onFermer() }
-                    else LigneAction("Partager avec ${moi.autre.label}", res = R.drawable.ic_deux) { confirmer = true }
-                    LigneAction("Mettre à la corbeille", Icons.Filled.Delete) { onCorbeille() }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
-    )
+    Feuille(n.titre.ifBlank { "Note" }, onFermer) { fermer ->
+        Couleurs(n.couleur) { onModifier(n.copy(couleur = it)) }
+        Spacer(Modifier.height(12.dp))
+        LigneAction(if (n.epingle) "Désépingler" else "Épingler en haut", res = R.drawable.ic_epingle) { onModifier(n.copy(epingle = !n.epingle)); fermer(onFermer) }
+        if (aMoi) {
+            if (n.partage) LigneAction("Rendre privée", Icons.Filled.Lock) { onModifier(n.copy(partage = false)); fermer(onFermer) }
+            else LigneAction("Partager avec ${moi.autre.label}", res = R.drawable.ic_deux) { fermer { confirmer = true } }
+            LigneAction("Mettre à la corbeille", Icons.Filled.Delete, couleur = Rouge) { fermer(onCorbeille) }
+        }
+    }
 }
 
 @Composable
-private fun LigneAction(texte: String, icone: ImageVector? = null, res: Int? = null, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onClick() }.padding(vertical = 13.dp, horizontal = 6.dp),
+private fun LigneAction(texte: String, icone: ImageVector? = null, res: Int? = null, couleur: Color = Encre, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onClick() }.padding(vertical = 9.dp, horizontal = 4.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    if (icone != null) Icon(icone, null, Modifier.size(22.dp), tint = Encre) else if (res != null) Icone(res, null, Encre, 22)
+    Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(if (couleur == Encre) Fond3 else couleur.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+        if (icone != null) Icon(icone, null, Modifier.size(21.dp), tint = couleur) else if (res != null) Icone(res, null, couleur, 21)
+    }
     Spacer(Modifier.width(14.dp))
-    Text(texte, color = Encre, fontSize = 16.sp)
+    Text(texte, color = couleur, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
@@ -258,8 +295,8 @@ fun ConfirmerPartage(moi: Who, onOk: () -> Unit, onNon: () -> Unit) = Confirmer(
 fun Couleurs(choisie: Int, onChoix: (Int) -> Unit) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
     TEINTES.forEachIndexed { i, t ->
         Box(
-            Modifier.size(34.dp).clip(CircleShape).clickable(onClickLabel = t.nom) { onChoix(i) }
-                .border(2.dp, if (i == choisie) Encre else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
+            Modifier.size(37.dp).clip(CircleShape).clickable(onClickLabel = t.nom) { onChoix(i) }
+                .border(2.5.dp, if (i == choisie) Encre else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
                 .padding(5.dp).clip(CircleShape).background(t.vif),
         )
     }

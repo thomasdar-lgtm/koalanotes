@@ -226,3 +226,14 @@ fun quand(ms: Long, maintenant: Long = System.currentTimeMillis()): String {
         else -> "le %02d/%02d/%d".format(d.dayOfMonth, d.monthValue, d.year)
     }
 }
+
+private val MOIS_COURTS = listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
+fun quandCourt(ms: Long, maintenant: Long = System.currentTimeMillis()): String {
+    val z = java.time.ZoneId.systemDefault()
+    val d = java.time.Instant.ofEpochMilli(ms).atZone(z); val a = java.time.Instant.ofEpochMilli(maintenant).atZone(z)
+    return when {
+        d.toLocalDate() == a.toLocalDate() -> "%dh%02d".format(d.hour, d.minute)
+        d.toLocalDate() == a.toLocalDate().minusDays(1) -> "hier"
+        else -> "${d.dayOfMonth} ${MOIS_COURTS[d.monthValue - 1]}" + if (d.year != a.year) " ${d.year}" else ""
+    }
+}

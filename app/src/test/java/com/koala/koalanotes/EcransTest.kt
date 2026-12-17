@@ -195,4 +195,8 @@ class EcransTest {
         val u = Koalacolis.nouveau(cadeaux.items[1])
         assertEquals("Coffret de thé", u.getQueryParameter("nom")); assertEquals("0", u.getQueryParameter("envoi")); assertEquals("i2", u.getQueryParameter("ref"))
     }
+
+    @Test fun bienvenue() { montrer { androidx.compose.foundation.layout.Box(Modifier.fondAppli()) { WhoScreen {} } }; photo("20-qui") }
+    @Test fun suiviClair() { Theme.mode = "clair"; editeur(cadeaux.copy(couleur = 6), false); photo("21-suivi-clair"); Theme.mode = "sombre" }
+    @Test fun accueilCouleurs() { montrer { accueil(NotesState(true, "T", (0..7).map { k -> Note("c$k", "T", "thomas", TEINTES[k].nom, "Un texte pour juger du contraste.", couleur = k, majLe = j - k, tags = listOf("test")) })) }; photo("22-couleurs") }
 }

@@ -1,5 +1,10 @@
 package com.koala.koalanotes
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -38,7 +43,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -137,14 +141,14 @@ fun EditorScreen(
     }
     BackHandler { onBack() }
 
-    Column(Modifier.fillMaxSize().background(fondNote(n.couleur)).safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour", tint = Encre) }
+    Column((if (n.couleur == 0) Modifier.fillMaxSize().fondAppli() else Modifier.fillMaxSize().background(pinceauNote(n.couleur))).papier().safeDrawingPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BoutonRond(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour", tint = Encre) }
             Spacer(Modifier.weight(1f))
             Row(
-                Modifier.clip(RoundedCornerShape(50)).background(if (n.partage) Vert else Fond3)
+                Modifier.height(44.dp).clip(CircleShape).background(if (n.partage) Vert else Voile).border(1.dp, Trait, CircleShape)
                     .then(if (aMoi) Modifier.clickable { if (n.partage) n = n.copy(partage = false) else partager = true } else Modifier)
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val c = if (n.partage) (if (Theme.clair) androidx.compose.ui.graphics.Color.White else Sombre) else Encre
@@ -155,17 +159,30 @@ fun EditorScreen(
                     color = c, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                 )
             }
-            IconButton(onClick = { n = n.copy(epingle = !n.epingle) }) {
-                Icone(R.drawable.ic_epingle, if (n.epingle) "Désépingler" else "Épingler", if (n.epingle) Accent else Doux, 24)
+            BoutonRond({ n = n.copy(epingle = !n.epingle) }) {
+                Icone(R.drawable.ic_epingle, if (n.epingle) "Désépingler" else "Épingler", if (n.epingle) Accent else Discret, 22)
             }
         }
 
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-            Champ(n.titre, { n = n.copy(titre = it.replace("\n", " ")) }, "Titre", 22.sp, gras = true, modifier = Modifier.testTag("titre"))
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            Spacer(Modifier.height(6.dp))
+            Champ(n.titre, { n = n.copy(titre = it.replace("\n", " ")) }, "Titre", 27.sp, gras = true, modifier = Modifier.testTag("titre"))
             Spacer(Modifier.height(10.dp))
-            if (n.liste) Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Choix("Cases à cocher", !n.suivi) { n = n.copy(suivi = false) }
-                Choix("Suivi d'achats", n.suivi) { n = n.copy(suivi = true) }
+            if (n.liste) {
+                // Deux façons d'utiliser la liste
+                Row(Modifier.fillMaxWidth().clip(CircleShape).background(Voile).border(1.dp, Trait, CircleShape).padding(4.dp)) {
+                    listOf(false to "Cases à cocher", true to "Suivi d'achats").forEach { (v, t) ->
+                        val fond by animateColorAsState(if (n.suivi == v) Jaune else Color.Transparent, label = "mode")
+                        Box(Modifier.weight(1f).clip(CircleShape).background(fond).clickable { n = n.copy(suivi = v) }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+                            Text(t, color = if (n.suivi == v) Sombre else Encre, fontSize = 14.sp, fontWeight = if (n.suivi == v) FontWeight.Black else FontWeight.SemiBold, maxLines = 1)
+                        }
+                    }
+                }
+                val total = n.items.count { it.texte.isNotBlank() }; val faits = n.faits.count { it.texte.isNotBlank() }
+                if (total > 0) Row(Modifier.padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Progression(n, Modifier.weight(1f))
+                    Text("$faits/$total", color = Discret, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
+                }
             }
             if (n.liste) ListeEditable(n, { n = it }, focusId, colis, { enregistrer() }) { focusId = it }
             else {
@@ -186,10 +203,10 @@ fun EditorScreen(
                     BasicTextField(
                         affiche, { tv = it; if (it.text != n.texte) n = n.copy(texte = it.text) },
                         Modifier.fillMaxWidth().focusRequester(fr).testTag("texte"), keyboardOptions = Phrases, cursorBrush = SolidColor(Accent),
-                        textStyle = TextStyle(color = Encre, fontSize = 17.sp, lineHeight = 23.8.sp),
+                        textStyle = TextStyle(color = Encre, fontSize = 18.sp, lineHeight = 27.sp, fontFamily = Corps),
                         decorationBox = { champ ->
                             Box {
-                                if (affiche.text.isEmpty()) Text("Écris ici…", color = Doux.copy(alpha = 0.75f), fontSize = 17.sp, lineHeight = 23.8.sp)
+                                if (affiche.text.isEmpty()) Text("Écris ici…", color = Encre.copy(alpha = 0.55f), fontSize = 18.sp, lineHeight = 27.sp)
                                 champ()
                             }
                         },
@@ -198,20 +215,24 @@ fun EditorScreen(
             }
             if (n.tags.isNotEmpty()) FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 n.tags.forEach { t ->
-                    Text("#$t", color = Encre, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Fond3).clickable { etiquettes = true; couleurs = false }.padding(horizontal = 12.dp, vertical = 6.dp))
+                    Text("#$t", color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).background(Voile).clickable { etiquettes = true; couleurs = false }.padding(horizontal = 12.dp, vertical = 6.dp))
                 }
             }
-            if (base.majLe > 0) Text("Modifiée ${quand(base.majLe)}", color = Doux, fontSize = 12.sp, modifier = Modifier.padding(vertical = 16.dp))
+            if (base.majLe > 0) Text("Modifiée ${quand(base.majLe)}", color = Discret, fontSize = 13.sp, modifier = Modifier.padding(vertical = 16.dp))
         }
 
-        if (couleurs) Box(Modifier.fillMaxWidth().background(Fond2).padding(horizontal = 16.dp, vertical = 10.dp)) { Couleurs(n.couleur) { n = n.copy(couleur = it) } }
-        if (etiquettes) PanneauTags(n.tags, tagsConnus) { n = n.copy(tags = it) }
-        Row(Modifier.fillMaxWidth().background(Fond2).padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceAround) {
+        Column(
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().shadow(12.dp, RoundedCornerShape(26.dp)).clip(RoundedCornerShape(26.dp))
+                .background(Fond2).border(1.dp, Trait, RoundedCornerShape(26.dp)),
+        ) {
+        AnimatedVisibility(couleurs) { Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp)) { Couleurs(n.couleur) { n = n.copy(couleur = it) } } }
+        AnimatedVisibility(etiquettes) { PanneauTags(n.tags, tagsConnus) { n = n.copy(tags = it) } }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.SpaceAround) {
             // En texte simple, les statuts seraient perdus
             if (!n.suivi) Outil(if (n.liste) "Texte" else "Liste", { Icone(if (n.liste) R.drawable.ic_texte else R.drawable.ic_coche, null, Encre, 22) }) {
                 n = basculerListe(n)
             }
-            Outil("Couleur", { Box(Modifier.size(22.dp).clip(RoundedCornerShape(50)).background(teinte(n.couleur).vif)) }) { couleurs = !couleurs; etiquettes = false }
+            Outil("Couleur", { Box(Modifier.size(22.dp).clip(CircleShape).background(teinte(n.couleur).vif).border(2.dp, Encre.copy(alpha = 0.35f), CircleShape)) }) { couleurs = !couleurs; etiquettes = false }
             Outil("Étiquettes", { Icone(R.drawable.ic_etiquette, null, if (etiquettes) Accent else Encre, 22) }) { etiquettes = !etiquettes; couleurs = false }
             Outil("Envoyer", { Icon(Icons.Filled.Share, null, Modifier.size(22.dp), tint = Encre) }) {
                 val t = n.versTexte()
@@ -225,6 +246,7 @@ fun EditorScreen(
                 if (existait && !n.vide) onCorbeille(n) else { if (existait) onSupprimer(n); onBack() }
             }
         }
+        }
     }
 
     if (partager) ConfirmerPartage(moi, { partager = false; n = n.copy(partage = true); enregistrer() }, { partager = false })
@@ -236,7 +258,7 @@ private fun Outil(texte: String, icone: @Composable () -> Unit, onClick: () -> U
     horizontalAlignment = Alignment.CenterHorizontally,
 ) {
     icone()
-    Text(texte, color = Doux, fontSize = 11.sp, maxLines = 1)
+    Text(texte, color = Doux, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
 }
 
 @Composable
@@ -246,13 +268,13 @@ private fun Champ(
 ) = BasicTextField(
     valeur, onChange, modifier.fillMaxWidth(), keyboardOptions = Phrases, cursorBrush = SolidColor(Accent),
     textStyle = TextStyle(
-        color = if (barre) Doux else Encre, fontSize = taille, lineHeight = taille * 1.4f,
+        color = if (barre) Discret else Encre, fontSize = taille, lineHeight = taille * 1.35f, fontFamily = Corps,
         fontWeight = if (gras) FontWeight.Black else FontWeight.Normal,
         textDecoration = if (barre) TextDecoration.LineThrough else null,
     ),
     decorationBox = { champ ->
         Box {
-            if (valeur.isEmpty() && indice.isNotEmpty()) Text(indice, color = Doux.copy(alpha = 0.75f), fontSize = taille, lineHeight = taille * 1.4f, fontWeight = if (gras) FontWeight.Black else FontWeight.Normal)
+            if (valeur.isEmpty() && indice.isNotEmpty()) Text(indice, color = Encre.copy(alpha = 0.55f), fontSize = taille, lineHeight = taille * 1.35f, fontWeight = if (gras) FontWeight.Black else FontWeight.Normal)
             champ()
         }
     },
@@ -271,26 +293,23 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
     fun ligne(it: Item) = key(it.id) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (n.suivi) IconButton(onClick = { choixStatut = it.id }, modifier = Modifier.size(44.dp)) {
-                Box(
-                    Modifier.size(24.dp).clip(CircleShape).background(couleurStatut(it.statut)).semantics { contentDescription = "Statut de ${it.texte} : ${STATUTS[it.statut]}" },
-                    contentAlignment = Alignment.Center,
-                ) { if (it.statut == RECU) Icon(Icons.Filled.Check, null, Modifier.size(17.dp), tint = Fond) }
+                Pastille(it.statut, 30, Modifier.semantics { contentDescription = "Statut de ${it.texte} : ${STATUTS[it.statut]}" })
             } else IconButton(
                 onClick = { onNote(n.copy(items = n.items.map { x -> if (x.id == it.id) x.coche() else x })) },
                 modifier = Modifier.size(44.dp),
-            ) { Icone(if (it.fait) R.drawable.ic_coche else R.drawable.ic_case, if (it.fait) "Décocher ${it.texte}" else "Cocher ${it.texte}", if (it.fait) Vert else Doux, 25) }
+            ) { Case(it.fait, 25, Modifier.semantics { contentDescription = (if (it.fait) "Décocher " else "Cocher ") + it.texte }) }
             Champ(
                 it.texte,
                 { s -> val (a, f) = saisirItem(n, it.id, s); onNote(a); if (f != null) onFocus(f) },
                 "", 17.sp, Modifier.weight(1f).focusRequester(focus.getOrPut(it.id) { FocusRequester() }).testTag("item"), barre = it.fait && !n.suivi,
             )
             IconButton(onClick = { onNote(n.copy(items = n.items.filter { x -> x.id != it.id })) }, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Filled.Close, "Retirer ${it.texte}", Modifier.size(18.dp), tint = Doux)
+                Icon(Icons.Filled.Close, "Retirer ${it.texte}", Modifier.size(17.dp), tint = Encre.copy(alpha = 0.5f))
             }
         }
         if (n.suivi) colisDe(it, colis.orEmpty())?.let { c ->
             Row(
-                Modifier.padding(start = 44.dp, bottom = 4.dp).clip(RoundedCornerShape(50)).background(Fond3)
+                Modifier.padding(start = 44.dp, bottom = 8.dp).clip(CircleShape).background(Voile).border(1.dp, Trait, CircleShape)
                     .clickable { Koalacolis.voir(ctx, c.id) }.padding(horizontal = 11.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -300,45 +319,54 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
             }
         }
     }
-    if (n.suivi) TitreStatut(0, n.items.count { it.statut == 0 })
-    (if (n.suivi) n.items.filter { it.statut == 0 } else n.aFaire).forEach { ligne(it) }
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { val (a, id) = ajouterItem(n); onNote(a); onFocus(id) }.padding(vertical = 11.dp, horizontal = 10.dp),
+    @Composable
+    fun ajouter() = Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { val (a, id) = ajouterItem(n); onNote(a); onFocus(id) }.padding(vertical = 11.dp, horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Add, null, tint = Accent)
         Spacer(Modifier.width(10.dp))
         Text("Ajouter un élément", color = Accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
-    if (n.suivi) (1..RECU).forEach { s ->
+    if (n.suivi) (0..RECU).forEach { s ->
         val l = n.items.filter { it.statut == s }
-        if (l.isNotEmpty()) { TitreStatut(s, l.size); l.forEach { ligne(it) } }
-    } else if (n.faits.isNotEmpty()) {
+        if (l.isNotEmpty() || s == 0) Column(
+            Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(20.dp)).background(Voile).border(1.dp, Trait, RoundedCornerShape(20.dp)).padding(horizontal = 6.dp, vertical = 8.dp),
+        ) {
+            TitreStatut(s, l.size)
+            l.forEach { ligne(it) }
+            if (s == 0) ajouter()
+        }
+    } else {
+        n.aFaire.forEach { ligne(it) }
+        ajouter()
+    }
+    if (!n.suivi && n.faits.isNotEmpty()) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Cochés (${n.faits.size})", color = Doux, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Text("Cochés (${n.faits.size})", color = Discret, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = { onNote(n.copy(items = n.items.map { if (it.fait) it.avecStatut(0) else it })) }) { Text("Tout décocher", fontSize = 13.sp) }
             TextButton(onClick = { onNote(n.copy(items = n.aFaire)) }) { Text("Retirer", fontSize = 13.sp) }
         }
         n.faits.forEach { ligne(it) }
     }
     n.items.firstOrNull { it.id == choixStatut }?.let { i ->
-        DialogueStatut(i, { s -> onNote(n.copy(items = n.items.map { if (it.id == i.id) it.avecStatut(s) else it })); choixStatut = null }, { choixStatut = null },
+        DialogueStatut(i, { s -> onNote(n.copy(items = n.items.map { if (it.id == i.id) it.avecStatut(s) else it })) }, { choixStatut = null },
             lie = colisDe(i, colis.orEmpty()),
             onColis = {
                 choixStatut = null
                 if (colis == null) toast(ctx, "Installe ou mets à jour Koalacolis (1.22.0 minimum)") else choixColis = i.id
             },
-            onDelier = { onNote(n.copy(items = n.items.map { if (it.id == i.id) it.copy(colis = DELIE) else it })); choixStatut = null },
+            onDelier = { onNote(n.copy(items = n.items.map { if (it.id == i.id) it.copy(colis = DELIE) else it })) },
         )
     }
     n.items.firstOrNull { it.id == choixColis }?.let { i ->
         DialogueColis(
             colis.orEmpty().filter { !it.archive },
-            onChoix = { c -> onNote(appliquerColis(n.copy(items = n.items.map { if (it.id == i.id) it.copy(colis = c.id) else it }), colis.orEmpty())); choixColis = null },
+            onChoix = { c -> onNote(appliquerColis(n.copy(items = n.items.map { if (it.id == i.id) it.copy(colis = c.id) else it }), colis.orEmpty())) },
             onNouveau = {
                 // Le colis créé dans Koalacolis se reliera tout seul à cet élément
                 onNote(n.copy(items = n.items.map { if (it.id == i.id) it.copy(colis = "") else it }))
-                onEnregistrer(); choixColis = null; Koalacolis.ajouter(ctx, i)
+                onEnregistrer(); Koalacolis.ajouter(ctx, i)
             },
             onFermer = { choixColis = null },
         )
@@ -346,34 +374,30 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
 }
 
 @Composable
-private fun TitreStatut(s: Int, nb: Int) = Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-    Text(STATUTS[s], color = couleurStatut(s), fontWeight = FontWeight.Black, fontSize = 15.sp)
-    Spacer(Modifier.width(8.dp))
-    Text("$nb", color = Doux, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+private fun TitreStatut(s: Int, nb: Int) = Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(STATUTS[s], color = if (s == 0) Encre else couleurStatut(s), fontWeight = FontWeight.Black, fontSize = 16.sp, modifier = Modifier.weight(1f))
+    Text("$nb", color = Discret, fontWeight = FontWeight.Bold, fontSize = 14.sp)
 }
 
 @Composable
-private fun DialogueStatut(i: Item, onChoix: (Int) -> Unit, onFermer: () -> Unit, lie: Colis?, onColis: () -> Unit, onDelier: () -> Unit) = AlertDialog(
-    onDismissRequest = onFermer, containerColor = Fond2,
-    title = { Text(i.texte.ifBlank { "Statut" }, color = Encre, fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 2) },
-    text = {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            STATUTS.forEachIndexed { s, t ->
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (s == i.statut) Fond3 else Fond2)
-                        .clickable { onChoix(s) }.padding(horizontal = 12.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(20.dp).clip(CircleShape).background(couleurStatut(s)))
-                    Spacer(Modifier.width(14.dp))
-                    Text(t, color = Encre, fontSize = 17.sp, fontWeight = if (s == i.statut) FontWeight.Bold else FontWeight.Normal)
-                }
+private fun DialogueStatut(i: Item, onChoix: (Int) -> Unit, onFermer: () -> Unit, lie: Colis?, onColis: () -> Unit, onDelier: () -> Unit) = Feuille(i.texte.ifBlank { "Statut" }, onFermer) { fermer ->
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        STATUTS.forEachIndexed { s, t ->
+            val choisi = s == i.statut
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (choisi) couleurStatut(s).copy(alpha = 0.18f) else Color.Transparent)
+                    .border(1.5.dp, if (choisi) couleurStatut(s) else Trait, RoundedCornerShape(18.dp))
+                    .clickable { onChoix(s); fermer(onFermer) }.padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Pastille(s, 32)
+                Spacer(Modifier.width(14.dp))
+                Text(t, color = Encre, fontSize = 17.sp, fontWeight = if (choisi) FontWeight.Black else FontWeight.SemiBold)
             }
-            LigneColis(if (lie == null) "Suivre un colis" else "Retirer le lien avec le colis", lie?.titre) { if (lie == null) onColis() else onDelier() }
         }
-    },
-    confirmButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
-)
+        LigneColis(if (lie == null) "Suivre un colis" else "Retirer le lien avec le colis", lie?.titre) { if (lie == null) fermer(onColis) else { onDelier(); fermer(onFermer) } }
+    }
+}
 
 @Composable
 private fun PanneauTags(tags: List<String>, connus: List<String>, onTags: (List<String>) -> Unit) {
@@ -385,7 +409,7 @@ private fun PanneauTags(tags: List<String>, connus: List<String>, onTags: (List<
         if (t.isNotEmpty() && choisi !in tags) onTags(tags + choisi)
         saisie = ""
     }
-    Column(Modifier.fillMaxWidth().background(Fond2).padding(top = 10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
         val toutes = (tags + connus).distinct()
         if (toutes.isNotEmpty()) LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -394,12 +418,12 @@ private fun PanneauTags(tags: List<String>, connus: List<String>, onTags: (List<
             items(toutes) { t -> Choix("#$t", t in tags) { onTags(if (t in tags) tags - t else tags + t) } }
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(Fond3).padding(start = 14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(CircleShape).background(Fond3).padding(start = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
                 saisie, { saisie = it }, Modifier.weight(1f).testTag("etiquette"), singleLine = true,
-                textStyle = TextStyle(color = Encre, fontSize = 16.sp), cursorBrush = SolidColor(Accent),
+                textStyle = TextStyle(color = Encre, fontSize = 16.sp, fontFamily = Corps), cursorBrush = SolidColor(Accent),
                 keyboardActions = KeyboardActions(onDone = { ajouter() }), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 decorationBox = { champ -> Box { if (saisie.isEmpty()) Text("Nouvelle étiquette", color = Doux, fontSize = 16.sp); champ() } },
             )
@@ -422,19 +446,21 @@ private fun LigneColis(texte: String, detail: String?, onClick: () -> Unit) = Ro
 }
 
 @Composable
-private fun DialogueColis(colis: List<Colis>, onChoix: (Colis) -> Unit, onNouveau: () -> Unit, onFermer: () -> Unit) = AlertDialog(
-    onDismissRequest = onFermer, containerColor = Fond2,
-    title = { Text("Quel colis ?", color = Encre, fontWeight = FontWeight.Bold, fontSize = 19.sp) },
-    text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            LigneColis("Nouveau colis", "Saisir le numéro dans Koalacolis", onNouveau)
-            colis.forEach { c ->
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Fond3).clickable { onChoix(c) }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+private fun DialogueColis(colis: List<Colis>, onChoix: (Colis) -> Unit, onNouveau: () -> Unit, onFermer: () -> Unit) = Feuille("Quel colis ?", onFermer) { fermer ->
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LigneColis("Nouveau colis", "Saisir le numéro dans Koalacolis") { onNouveau(); fermer(onFermer) }
+        colis.forEach { c ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).border(1.5.dp, Trait, RoundedCornerShape(18.dp)).clickable { onChoix(c); fermer(onFermer) }.padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Pastille(c.etape, 32)
+                Spacer(Modifier.width(14.dp))
+                Column {
                     Text(c.titre, color = Encre, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${c.transporteur} · ${c.libelle}", color = Doux, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${c.transporteur} · ${c.libelle}", color = Doux, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-    },
-    confirmButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
-)
+    }
+}

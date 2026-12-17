@@ -130,7 +130,7 @@ fun UpdateBanner(upd: UpdateState) {
     val scope = rememberCoroutineScope()
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(14.dp)).background(Jaune).padding(14.dp)
+            .clip(RoundedCornerShape(20.dp)).background(Jaune).padding(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

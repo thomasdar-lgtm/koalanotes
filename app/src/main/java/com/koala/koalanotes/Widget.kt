@@ -95,26 +95,28 @@ private fun cp(c: Color) = ColorProvider(c)
 
 @Composable
 private fun Contenu(ctx: Context, l: List<LigneWidget>) = Column(
-    GlanceModifier.fillMaxSize().background(Color(0xFF00071A)).cornerRadius(20.dp).padding(8.dp),
+    GlanceModifier.fillMaxSize().background(Color(0xFF04102B)).cornerRadius(24.dp).padding(10.dp),
 ) {
-    Row(GlanceModifier.fillMaxWidth()) {
-        Bouton(ctx, "☑ Liste", "liste", Color(0xFF1B2747), Color.White, GlanceModifier.defaultWeight())
+    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Image(ImageProvider(R.drawable.logo), "Ouvrir Koalanotes", GlanceModifier.size(46.dp).clickable(actionStartActivity(ouvrirDepuisWidget(ctx, "accueil"))))
+        Spacer(GlanceModifier.width(8.dp))
+        Bouton(ctx, "", "liste", Color(0xFF1C2F5C), Color.White, GlanceModifier.width(54.dp), R.drawable.ic_coche, "Nouvelle liste")
         Spacer(GlanceModifier.width(6.dp))
-        Bouton(ctx, "Vocal", "vocal", Color(0xFF1B2747), Color.White, GlanceModifier.defaultWeight(), R.drawable.ic_micro)
+        Bouton(ctx, "", "vocal", Color(0xFF1C2F5C), Color.White, GlanceModifier.width(54.dp), R.drawable.ic_micro, "Note vocale")
         Spacer(GlanceModifier.width(6.dp))
-        Bouton(ctx, "+ Note", "note", Color(0xFFFFCC00), Color(0xFF0B0F1A), GlanceModifier.defaultWeight())
+        Bouton(ctx, "+ Note", "note", Color(0xFFFFC61A), Color(0xFF0B0F1A), GlanceModifier.defaultWeight())
     }
     Spacer(GlanceModifier.height(8.dp))
-    if (l.isEmpty()) Text("Aucune note partagée à afficher", style = TextStyle(color = cp(Color(0xFFB7C0D8)), fontSize = 12.sp))
+    if (l.isEmpty()) Text("Aucune note partagée à afficher", style = TextStyle(color = cp(Color(0xFFC3CDE6)), fontSize = 12.sp))
     else LazyColumn(GlanceModifier.fillMaxSize()) {
         items(l) { n ->
             Column(GlanceModifier.fillMaxWidth().padding(bottom = 6.dp)) {
                 Column(
-                    GlanceModifier.fillMaxWidth().background(teinte(n.couleur).sombre).cornerRadius(12.dp)
-                        .padding(horizontal = 10.dp, vertical = 7.dp).clickable(actionStartActivity(ouvrirDepuisWidget(ctx, "ouvrir", n.id))),
+                    GlanceModifier.fillMaxWidth().background(teinte(n.couleur).sombre).cornerRadius(16.dp)
+                        .padding(horizontal = 14.dp, vertical = 9.dp).clickable(actionStartActivity(ouvrirDepuisWidget(ctx, "ouvrir", n.id))),
                 ) {
                     Text(n.titre, style = TextStyle(color = cp(Color.White), fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-                    if (n.detail.isNotBlank()) Text(n.detail, style = TextStyle(color = cp(Color(0xFFB7C0D8)), fontSize = 12.sp), maxLines = 2)
+                    if (n.detail.isNotBlank()) Text(n.detail, style = TextStyle(color = cp(Color(0xFFC3CDE6)), fontSize = 12.sp), maxLines = 2)
                 }
             }
         }
@@ -122,12 +124,12 @@ private fun Contenu(ctx: Context, l: List<LigneWidget>) = Column(
 }
 
 @Composable
-private fun Bouton(ctx: Context, texte: String, action: String, fond: Color, encre: Color, modifier: GlanceModifier, icone: Int? = null) = Box(
-    modifier.height(44.dp).background(fond).cornerRadius(14.dp).clickable(actionStartActivity(ouvrirDepuisWidget(ctx, action))),
+private fun Bouton(ctx: Context, texte: String, action: String, fond: Color, encre: Color, modifier: GlanceModifier, icone: Int? = null, description: String? = null) = Box(
+    modifier.height(46.dp).background(fond).cornerRadius(17.dp).clickable(actionStartActivity(ouvrirDepuisWidget(ctx, action))),
     contentAlignment = Alignment.Center,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (icone != null) { Image(ImageProvider(icone), null, GlanceModifier.size(18.dp)); Spacer(GlanceModifier.width(4.dp)) }
-        Text(texte, style = TextStyle(color = cp(encre), fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        if (icone != null) Image(ImageProvider(icone), description, GlanceModifier.size(23.dp))
+        else Text(texte, style = TextStyle(color = cp(encre), fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1)
     }
 }
