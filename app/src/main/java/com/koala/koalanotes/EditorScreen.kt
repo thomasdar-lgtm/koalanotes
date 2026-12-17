@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -32,10 +33,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -57,6 +60,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -157,6 +162,10 @@ fun EditorScreen(
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
             Champ(n.titre, { n = n.copy(titre = it.replace("\n", " ")) }, "Titre", 22.sp, gras = true, modifier = Modifier.testTag("titre"))
             Spacer(Modifier.height(10.dp))
+            if (n.liste) Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Choix("Cases à cocher", !n.suivi) { n = n.copy(suivi = false) }
+                Choix("Suivi d'achats", n.suivi) { n = n.copy(suivi = true) }
+            }
             if (n.liste) ListeEditable(n, { n = it }, focusId) { focusId = it }
             else {
                 val fr = remember { FocusRequester() }
@@ -197,7 +206,8 @@ fun EditorScreen(
         if (couleurs) Box(Modifier.fillMaxWidth().background(Fond2).padding(horizontal = 16.dp, vertical = 10.dp)) { Couleurs(n.couleur) { n = n.copy(couleur = it) } }
         if (etiquettes) PanneauTags(n.tags, tagsConnus) { n = n.copy(tags = it) }
         Row(Modifier.fillMaxWidth().background(Fond2).padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceAround) {
-            Outil(if (n.liste) "Texte" else "Liste", { Icone(if (n.liste) R.drawable.ic_texte else R.drawable.ic_coche, null, Encre, 22) }) {
+            // En texte simple, les statuts seraient perdus
+            if (!n.suivi) Outil(if (n.liste) "Texte" else "Liste", { Icone(if (n.liste) R.drawable.ic_texte else R.drawable.ic_coche, null, Encre, 22) }) {
                 n = basculerListe(n)
             }
             Outil("Couleur", { Box(Modifier.size(22.dp).clip(RoundedCornerShape(50)).background(teinte(n.couleur).vif)) }) { couleurs = !couleurs; etiquettes = false }
@@ -253,24 +263,31 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, onF
     LaunchedEffect(focusId) {
         if (focusId != null) { delay(80); runCatching { focus[focusId]?.requestFocus() }; onFocus(null) }
     }
+    var choixStatut by remember { mutableStateOf<String?>(null) }
     @Composable
     fun ligne(it: Item) = key(it.id) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(
-                onClick = { onNote(n.copy(items = n.items.map { x -> if (x.id == it.id) x.copy(fait = !x.fait) else x })) },
+            if (n.suivi) IconButton(onClick = { choixStatut = it.id }, modifier = Modifier.size(44.dp)) {
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape).background(couleurStatut(it.statut)).semantics { contentDescription = "Statut de ${it.texte} : ${STATUTS[it.statut]}" },
+                    contentAlignment = Alignment.Center,
+                ) { if (it.statut == RECU) Icon(Icons.Filled.Check, null, Modifier.size(17.dp), tint = Fond) }
+            } else IconButton(
+                onClick = { onNote(n.copy(items = n.items.map { x -> if (x.id == it.id) x.coche() else x })) },
                 modifier = Modifier.size(44.dp),
             ) { Icone(if (it.fait) R.drawable.ic_coche else R.drawable.ic_case, if (it.fait) "Décocher ${it.texte}" else "Cocher ${it.texte}", if (it.fait) Vert else Doux, 25) }
             Champ(
                 it.texte,
                 { s -> val (a, f) = saisirItem(n, it.id, s); onNote(a); if (f != null) onFocus(f) },
-                "", 17.sp, Modifier.weight(1f).focusRequester(focus.getOrPut(it.id) { FocusRequester() }).testTag("item"), barre = it.fait,
+                "", 17.sp, Modifier.weight(1f).focusRequester(focus.getOrPut(it.id) { FocusRequester() }).testTag("item"), barre = it.fait && !n.suivi,
             )
             IconButton(onClick = { onNote(n.copy(items = n.items.filter { x -> x.id != it.id })) }, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Filled.Close, "Retirer ${it.texte}", Modifier.size(18.dp), tint = Doux)
             }
         }
     }
-    n.aFaire.forEach { ligne(it) }
+    if (n.suivi) TitreStatut(0, n.items.count { it.statut == 0 })
+    (if (n.suivi) n.items.filter { it.statut == 0 } else n.aFaire).forEach { ligne(it) }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { val (a, id) = ajouterItem(n); onNote(a); onFocus(id) }.padding(vertical = 11.dp, horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -279,15 +296,50 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, onF
         Spacer(Modifier.width(10.dp))
         Text("Ajouter un élément", color = Accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
-    if (n.faits.isNotEmpty()) {
+    if (n.suivi) (1..RECU).forEach { s ->
+        val l = n.items.filter { it.statut == s }
+        if (l.isNotEmpty()) { TitreStatut(s, l.size); l.forEach { ligne(it) } }
+    } else if (n.faits.isNotEmpty()) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Cochés (${n.faits.size})", color = Doux, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            TextButton(onClick = { onNote(n.copy(items = n.items.map { it.copy(fait = false) })) }) { Text("Tout décocher", fontSize = 13.sp) }
+            TextButton(onClick = { onNote(n.copy(items = n.items.map { if (it.fait) it.avecStatut(0) else it })) }) { Text("Tout décocher", fontSize = 13.sp) }
             TextButton(onClick = { onNote(n.copy(items = n.aFaire)) }) { Text("Retirer", fontSize = 13.sp) }
         }
         n.faits.forEach { ligne(it) }
     }
+    n.items.firstOrNull { it.id == choixStatut }?.let { i ->
+        DialogueStatut(i, { s -> onNote(n.copy(items = n.items.map { if (it.id == i.id) it.avecStatut(s) else it })); choixStatut = null }, { choixStatut = null })
+    }
 }
+
+@Composable
+private fun TitreStatut(s: Int, nb: Int) = Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(STATUTS[s], color = couleurStatut(s), fontWeight = FontWeight.Black, fontSize = 15.sp)
+    Spacer(Modifier.width(8.dp))
+    Text("$nb", color = Doux, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+}
+
+@Composable
+private fun DialogueStatut(i: Item, onChoix: (Int) -> Unit, onFermer: () -> Unit) = AlertDialog(
+    onDismissRequest = onFermer, containerColor = Fond2,
+    title = { Text(i.texte.ifBlank { "Statut" }, color = Encre, fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 2) },
+    text = {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            STATUTS.forEachIndexed { s, t ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (s == i.statut) Fond3 else Fond2)
+                        .clickable { onChoix(s) }.padding(horizontal = 12.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(20.dp).clip(CircleShape).background(couleurStatut(s)))
+                    Spacer(Modifier.width(14.dp))
+                    Text(t, color = Encre, fontSize = 17.sp, fontWeight = if (s == i.statut) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
+    },
+    confirmButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
+)
 
 @Composable
 private fun PanneauTags(tags: List<String>, connus: List<String>, onTags: (List<String>) -> Unit) {

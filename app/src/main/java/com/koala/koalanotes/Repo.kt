@@ -149,7 +149,7 @@ class Repo private constructor(private val ctx: Context) {
         val d = differences(avant, apres)
         if (d.isEmpty()) return
         val m = d.mapValues { (_, v) -> if (v === Effacer) FieldValue.delete() else v }.toMutableMap()
-        if (d.keys.any { it == "titre" || it == "texte" || it == "liste" || it.startsWith("items.") }) m["majLe"] = System.currentTimeMillis()
+        if (d.keys.any { it == "titre" || it == "texte" || it == "liste" || it == "suivi" || it.startsWith("items.") }) m["majLe"] = System.currentTimeMillis()
         suivi(col.document(apres.id).update(m))
     }
 

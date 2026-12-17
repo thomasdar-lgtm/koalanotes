@@ -163,4 +163,20 @@ class EcransTest {
         }
         photo("12-reglages-660")
     }
+
+    private val cadeaux = notes[0].copy(suivi = true, items = listOf(
+        it("Écharpe en laine", 1), it("Coffret de thé", 2).avecStatut(1), it("Livre de cuisine", 3).avecStatut(2), it("Bougie", 4).avecStatut(RECU)))
+
+    @Test fun suiviDAchats() {
+        editeur(cadeaux, false)
+        photo("13-suivi")
+        r.onNodeWithContentDescription("Statut de Écharpe en laine : À acheter", useUnmergedTree = true).performClick(); photo("14-statut")
+        r.onAllNodesWithText("Commandé").onLast().performClick()
+        r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals(listOf(1, 1, 2, RECU), serveur!!.items.map { it.statut })
+        r.onNodeWithText("Cases à cocher").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertFalse(serveur!!.suivi); assertEquals(listOf(1, 1, 2, RECU), serveur!!.items.map { it.statut })
+    }
+
+    @Test fun accueilAvecSuivi() { montrer { accueil(NotesState(true, "T", listOf(cadeaux) + notes.drop(1))) }; photo("15-accueil-suivi") }
 }

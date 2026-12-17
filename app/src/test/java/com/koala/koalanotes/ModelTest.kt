@@ -76,4 +76,23 @@ class ModelTest {
         assertEquals(listOf("Courses"), lignesWidget(l, false).map { it.titre })
         assertEquals(2, lignesWidget(l, true).size)
     }
+
+    @Test fun statutsAllerRetourEtDifferences() {
+        val x = liste.copy(suivi = true, items = listOf(liste.items[0].avecStatut(2), liste.items[1].avecStatut(RECU)))
+        assertEquals(x, Note.fromMap("n1", x.toMap())); assertTrue(x.items[1].fait)
+        assertEquals(setOf("suivi", "items.a.s", "items.b.f", "items.b.s"), differences(liste, x).keys)
+    }
+
+    @Test fun caseCocheeParUneAncienneVersion() {
+        fun lu(f: Boolean, s: Int?) = Note.fromMap("x", mapOf("owner" to "u", "items" to mapOf("a" to mapOf("t" to "A", "f" to f, "s" to s))))!!.items[0].statut
+        assertEquals(listOf(RECU, RECU, 0, 1), listOf(lu(true, null), lu(true, 1), lu(false, RECU), lu(false, 1)))
+    }
+
+    @Test fun fusionDesStatuts() {
+        val moi = liste.copy(items = listOf(liste.items[0].avecStatut(1), liste.items[1]))
+        val autre = liste.copy(items = listOf(liste.items[0], liste.items[1].avecStatut(RECU)))
+        assertEquals(listOf(1, RECU), fusion(liste, moi, autre).items.map { it.statut })
+    }
+
+    @Test fun decocherRemetAAcheter() = assertEquals(0, liste.items[0].avecStatut(RECU).coche().statut)
 }

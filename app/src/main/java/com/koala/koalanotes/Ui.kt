@@ -97,6 +97,7 @@ val TEINTES = listOf(
     Teinte("Vert", Color(0xFF123B2A), Color(0xFFD3F2E1), Color(0xFF4CC38A)),
 )
 fun teinte(i: Int) = TEINTES.getOrElse(i) { TEINTES[0] }
+fun couleurStatut(s: Int): Color = when (s) { 1 -> if (Theme.clair) Color(0xFFB35C00) else Color(0xFFFFB454); 2 -> Bleu; RECU -> Vert; else -> Doux }
 fun fondNote(i: Int) = teinte(i).let { if (Theme.clair) it.clair else it.sombre }
 
 @Composable

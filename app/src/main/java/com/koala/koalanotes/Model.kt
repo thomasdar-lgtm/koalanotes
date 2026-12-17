@@ -8,7 +8,17 @@ enum class Who(val id: String, val label: String) {
     companion object { fun of(s: String?) = entries.firstOrNull { it.id == s } }
 }
 
-data class Item(val id: String, val texte: String = "", val fait: Boolean = false, val ordre: Double = 0.0)
+/** Étapes d'un achat (listes en mode « Suivi d'achats »). Les cases cochées sont à la dernière étape. */
+val STATUTS = listOf("À acheter", "Commandé", "Expédié", "Reçu ou acheté")
+const val RECU = 3
+
+data class Item(
+    val id: String, val texte: String = "", val fait: Boolean = false, val ordre: Double = 0.0,
+    val statut: Int = if (fait) RECU else 0,
+) {
+    fun avecStatut(s: Int) = copy(statut = s, fait = s == RECU)
+    fun coche() = avecStatut(if (fait) 0 else RECU)
+}
 
 data class Note(
     val id: String,
@@ -17,6 +27,8 @@ data class Note(
     val titre: String = "",
     val texte: String = "",
     val liste: Boolean = false,
+    /** Liste d'achats : chaque élément a un statut au lieu d'une case. */
+    val suivi: Boolean = false,
     val items: List<Item> = emptyList(),
     val couleur: Int = 0,
     val tags: List<String> = emptyList(),
@@ -38,7 +50,8 @@ data class Note(
         if (titre.isNotBlank()) append(titre.trim())
         if (liste) items.filter { it.texte.isNotBlank() }.forEach {
             if (isNotEmpty()) append('\n')
-            append(if (it.fait) "☑ " else "☐ ").append(it.texte.trim())
+            if (suivi) append("• ").append(it.texte.trim()).append(" — ").append(STATUTS[it.statut].lowercase())
+            else append(if (it.fait) "☑ " else "☐ ").append(it.texte.trim())
         } else if (texte.isNotBlank()) {
             if (isNotEmpty()) append("\n\n")
             append(texte.trim())
@@ -46,24 +59,27 @@ data class Note(
     }
 
     fun toMap(): Map<String, Any?> = mapOf(
-        "owner" to owner, "auteur" to auteur, "titre" to titre, "texte" to texte, "liste" to liste,
+        "owner" to owner, "auteur" to auteur, "titre" to titre, "texte" to texte, "liste" to liste, "suivi" to suivi,
         "items" to items.associate { it.id to itemMap(it) },
         "couleur" to couleur, "tags" to tags, "epingle" to epingle, "partage" to partage,
         "corbeille" to corbeille, "creeLe" to creeLe, "majLe" to majLe,
     )
 
     companion object {
-        fun itemMap(i: Item) = mapOf("t" to i.texte, "f" to i.fait, "o" to i.ordre)
+        fun itemMap(i: Item) = mapOf("t" to i.texte, "f" to i.fait, "o" to i.ordre, "s" to i.statut)
 
         fun fromMap(id: String, m: Map<String, Any?>): Note? {
             val owner = m["owner"] as? String ?: return null
             val items = (m["items"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) ->
                 val x = v as? Map<*, *> ?: return@mapNotNull null
-                Item(k.toString(), x["t"] as? String ?: "", x["f"] == true, (x["o"] as? Number)?.toDouble() ?: 0.0)
+                val fait = x["f"] == true
+                val s = ((x["s"] as? Number)?.toInt() ?: 0).coerceIn(0, RECU)
+                // Une ancienne version de l'appli ne change que la case : elle fait foi pour « reçu »
+                Item(k.toString(), x["t"] as? String ?: "", fait, (x["o"] as? Number)?.toDouble() ?: 0.0, if (fait) RECU else if (s == RECU) 0 else s)
             }
             return Note(
                 id, owner, m["auteur"] as? String ?: "", m["titre"] as? String ?: "", m["texte"] as? String ?: "",
-                m["liste"] == true, trier(items), (m["couleur"] as? Number)?.toInt() ?: 0,
+                m["liste"] == true, m["suivi"] == true, trier(items), (m["couleur"] as? Number)?.toInt() ?: 0,
                 (m["tags"] as? List<*>).orEmpty().mapNotNull { it as? String },
                 m["epingle"] == true, m["partage"] == true, (m["corbeille"] as? Number)?.toLong() ?: 0,
                 (m["creeLe"] as? Number)?.toLong() ?: 0, (m["majLe"] as? Number)?.toLong() ?: 0,
@@ -86,7 +102,7 @@ object Effacer
 fun differences(avant: Note, apres: Note): Map<String, Any?> {
     val d = linkedMapOf<String, Any?>()
     val a = avant.toMap(); val b = apres.toMap()
-    for (k in listOf("titre", "texte", "liste", "couleur", "tags", "epingle", "partage", "corbeille")) if (a[k] != b[k]) d[k] = b[k]
+    for (k in listOf("titre", "texte", "liste", "suivi", "couleur", "tags", "epingle", "partage", "corbeille")) if (a[k] != b[k]) d[k] = b[k]
     val ia = avant.items.associateBy { it.id }; val ib = apres.items.associateBy { it.id }
     (ia.keys - ib.keys).forEach { d["items.$it"] = Effacer }
     ib.values.forEach { n ->
@@ -96,6 +112,7 @@ fun differences(avant: Note, apres: Note): Map<String, Any?> {
             if (o.texte != n.texte) d["items.${n.id}.t"] = n.texte
             if (o.fait != n.fait) d["items.${n.id}.f"] = n.fait
             if (o.ordre != n.ordre) d["items.${n.id}.o"] = n.ordre
+            if (o.statut != n.statut) d["items.${n.id}.s"] = n.statut
         }
     }
     return d
@@ -110,16 +127,18 @@ fun fusion(base: Note, ici: Note, autre: Note): Note {
         when {
             xb == null -> xi ?: xa // ajouté d'un côté
             xi == null || xa == null -> null // supprimé d'un côté
-            else -> Item(
-                id,
-                if (xi.texte == xb.texte) xa.texte else xi.texte,
-                if (xi.fait == xb.fait) xa.fait else xi.fait,
-                if (xi.ordre == xb.ordre) xa.ordre else xi.ordre,
-            )
+            else -> {
+                val etat = if (xi.statut == xb.statut && xi.fait == xb.fait) xa else xi
+                Item(
+                    id,
+                    if (xi.texte == xb.texte) xa.texte else xi.texte, etat.fait,
+                    if (xi.ordre == xb.ordre) xa.ordre else xi.ordre, etat.statut,
+                )
+            }
         }
     }
     return autre.copy(
-        titre = f { it.titre }, texte = f { it.texte }, liste = f { it.liste }, items = trier(items), couleur = f { it.couleur },
+        titre = f { it.titre }, texte = f { it.texte }, liste = f { it.liste }, suivi = f { it.suivi }, items = trier(items), couleur = f { it.couleur },
         tags = f { it.tags }, epingle = f { it.epingle }, partage = f { it.partage }, corbeille = f { it.corbeille },
     )
 }
@@ -148,7 +167,7 @@ fun ajouterItem(n: Note, texte: String = ""): Pair<Note, String> {
 /** Passe du texte à la liste à cocher, et inversement, sans rien perdre. */
 fun basculerListe(n: Note): Note = if (n.liste) {
     val lignes = n.items.filter { it.texte.isNotBlank() }.map { (if (it.fait) "✓ " else "") + it.texte }
-    n.copy(liste = false, items = emptyList(), texte = (listOf(n.texte) + lignes).filter { it.isNotBlank() }.joinToString("\n"))
+    n.copy(liste = false, suivi = false, items = emptyList(), texte = (listOf(n.texte) + lignes).filter { it.isNotBlank() }.joinToString("\n"))
 } else {
     val lignes = n.texte.lines().filter { it.isNotBlank() }
     n.copy(

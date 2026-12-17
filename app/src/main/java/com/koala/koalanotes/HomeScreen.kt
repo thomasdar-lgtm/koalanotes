@@ -180,17 +180,20 @@ private fun CarteNote(n: Note, aMoi: Boolean, moi: Who, onClick: () -> Unit, onL
     if (n.liste) {
         n.aFaire.filter { it.texte.isNotBlank() }.take(7).forEach {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icone(R.drawable.ic_case, null, Doux, 15)
+                if (n.suivi) Box(Modifier.padding(horizontal = 2.dp).size(11.dp).clip(CircleShape).background(couleurStatut(it.statut)))
+                else Icone(R.drawable.ic_case, null, Doux, 15)
                 Spacer(Modifier.width(6.dp))
                 Text(it.texte, color = Encre, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         val reste = (n.aFaire.count { it.texte.isNotBlank() } - 7).coerceAtLeast(0)
-        val infos = listOfNotNull(
+        val infos = if (n.suivi) (1..RECU).mapNotNull { s ->
+            n.items.count { it.statut == s && it.texte.isNotBlank() }.takeIf { it > 0 }?.let { "$it ${listOf("", "commandé", "expédié", "reçu")[s]}" + if (it > 1) "s" else "" }
+        } else listOfNotNull(
             if (reste > 0) "+ $reste à faire" else null,
             n.faits.size.takeIf { it > 0 }?.let { "$it coché" + if (it > 1) "s" else "" },
         )
-        if (infos.isNotEmpty()) Text(infos.joinToString(" · "), color = Doux, fontSize = 12.sp)
+        if (infos.isNotEmpty()) Text(infos.joinToString(" · "), color = Doux, fontSize = 12.sp, lineHeight = 16.sp)
     } else if (n.texte.isNotBlank()) Text(n.texte.trim(), color = Encre, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 9, overflow = TextOverflow.Ellipsis)
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (n.partage) Icone(R.drawable.ic_deux, "Partagée", Vert, 15)
