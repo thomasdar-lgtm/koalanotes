@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,9 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,7 +35,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -54,6 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.TextUnit
@@ -156,19 +160,20 @@ fun EditorScreen(
             }
             if (n.tags.isNotEmpty()) FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 n.tags.forEach { t ->
-                    Text("#$t", color = Encre, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Fond3).clickable { etiquettes = true }.padding(horizontal = 12.dp, vertical = 6.dp))
+                    Text("#$t", color = Encre, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Fond3).clickable { etiquettes = true; couleurs = false }.padding(horizontal = 12.dp, vertical = 6.dp))
                 }
             }
             if (base.majLe > 0) Text("Modifiée ${quand(base.majLe)}", color = Doux, fontSize = 12.sp, modifier = Modifier.padding(vertical = 16.dp))
         }
 
         if (couleurs) Box(Modifier.fillMaxWidth().background(Fond2).padding(horizontal = 16.dp, vertical = 10.dp)) { Couleurs(n.couleur) { n = n.copy(couleur = it) } }
+        if (etiquettes) PanneauTags(n.tags, tagsConnus) { n = n.copy(tags = it) }
         Row(Modifier.fillMaxWidth().background(Fond2).padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceAround) {
             Outil(if (n.liste) "Texte" else "Liste", { Icone(if (n.liste) R.drawable.ic_texte else R.drawable.ic_coche, null, Encre, 22) }) {
                 n = basculerListe(n)
             }
-            Outil("Couleur", { Box(Modifier.size(22.dp).clip(RoundedCornerShape(50)).background(teinte(n.couleur).vif)) }) { couleurs = !couleurs }
-            Outil("Étiquettes", { Icone(R.drawable.ic_etiquette, null, Encre, 22) }) { etiquettes = true }
+            Outil("Couleur", { Box(Modifier.size(22.dp).clip(RoundedCornerShape(50)).background(teinte(n.couleur).vif)) }) { couleurs = !couleurs; etiquettes = false }
+            Outil("Étiquettes", { Icone(R.drawable.ic_etiquette, null, if (etiquettes) Accent else Encre, 22) }) { etiquettes = !etiquettes; couleurs = false }
             Outil("Envoyer", { Icon(Icons.Filled.Share, null, Modifier.size(22.dp), tint = Encre) }) {
                 val t = n.versTexte()
                 if (t.isBlank()) toast(ctx, "La note est vide")
@@ -184,7 +189,6 @@ fun EditorScreen(
     }
 
     if (partager) ConfirmerPartage(moi, { partager = false; n = n.copy(partage = true); enregistrer() }, { partager = false })
-    if (etiquettes) DialogueTags(n.tags, tagsConnus, { n = n.copy(tags = it) }, { etiquettes = false })
 }
 
 @Composable
@@ -257,9 +261,8 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, onF
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DialogueTags(tags: List<String>, connus: List<String>, onTags: (List<String>) -> Unit, onFermer: () -> Unit) {
+private fun PanneauTags(tags: List<String>, connus: List<String>, onTags: (List<String>) -> Unit) {
     var saisie by remember { mutableStateOf("") }
     fun ajouter() {
         val t = nettoyerTag(saisie)
@@ -268,30 +271,25 @@ private fun DialogueTags(tags: List<String>, connus: List<String>, onTags: (List
         if (t.isNotEmpty() && choisi !in tags) onTags(tags + choisi)
         saisie = ""
     }
-    AlertDialog(
-        onDismissRequest = { ajouter(); onFermer() }, containerColor = Fond2,
-        title = { Text("Étiquettes", color = Encre, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Fond3).padding(start = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BasicTextField(
-                        saisie, { saisie = it }, Modifier.weight(1f).testTag("etiquette"), singleLine = true,
-                        textStyle = TextStyle(color = Encre, fontSize = 16.sp), cursorBrush = SolidColor(Accent),
-                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { ajouter() }),
-                        keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-                        decorationBox = { champ -> Box { if (saisie.isEmpty()) Text("Nouvelle étiquette", color = Doux, fontSize = 16.sp); champ() } },
-                    )
-                    IconButton(onClick = { ajouter() }) { Icon(Icons.Filled.Add, "Ajouter l'étiquette", tint = Accent) }
-                }
-                Spacer(Modifier.height(14.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (tags + connus).distinct().forEach { t -> Choix("#$t", t in tags) { onTags(if (t in tags) tags - t else tags + t) } }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { ajouter(); onFermer() }) { Text("OK", fontWeight = FontWeight.Bold) } },
-    )
+    Column(Modifier.fillMaxWidth().background(Fond2).padding(top = 10.dp)) {
+        val toutes = (tags + connus).distinct()
+        if (toutes.isNotEmpty()) LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(bottom = 8.dp),
+        ) {
+            items(toutes) { t -> Choix("#$t", t in tags) { onTags(if (t in tags) tags - t else tags + t) } }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(Fond3).padding(start = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicTextField(
+                saisie, { saisie = it }, Modifier.weight(1f).testTag("etiquette"), singleLine = true,
+                textStyle = TextStyle(color = Encre, fontSize = 16.sp), cursorBrush = SolidColor(Accent),
+                keyboardActions = KeyboardActions(onDone = { ajouter() }), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                decorationBox = { champ -> Box { if (saisie.isEmpty()) Text("Nouvelle étiquette", color = Doux, fontSize = 16.sp); champ() } },
+            )
+            IconButton(onClick = { ajouter() }) { Icon(Icons.Filled.Add, "Ajouter l'étiquette", tint = Accent) }
+        }
+    }
 }

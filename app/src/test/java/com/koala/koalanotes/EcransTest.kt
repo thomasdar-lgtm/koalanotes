@@ -114,7 +114,7 @@ class EcransTest {
         r.onNodeWithText("Étiquettes").performClick(); photo("10-etiquettes")
         r.onNodeWithTag("etiquette").performTextInput("noel")
         r.onNodeWithContentDescription("Ajouter l'étiquette").performClick()
-        r.onNodeWithText("OK").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        r.mainClock.advanceTimeBy(1000); r.waitForIdle()
         assertEquals(listOf("maison", "Noël"), serveur!!.tags)
     }
 }
