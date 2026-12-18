@@ -37,4 +37,29 @@ class DicteeTest {
         d.demarrer(); repeat(6) { d.echec(SpeechRecognizer.ERROR_RECOGNIZER_BUSY) }
         assertFalse(d.ecoute); assertNotNull(d.erreur)
     }
+
+    @Test fun leMicroResteOuvertEntreLesPhrases() {
+        d.demarrer(); d.entendu("acheter du"); d.segment("Acheter du pain."); d.entendu("et appeler"); d.segment("Et appeler Cindy.")
+        assertEquals("Acheter du pain. Et appeler Cindy.", d.texte); assertEquals(1, m.ecoutes); assertTrue(d.ecoute)
+        d.finSession(); assertEquals(2, m.ecoutes)
+        d.finSession(); d.finSession(); assertFalse(d.ecoute)
+        assertEquals("Acheter du pain. Et appeler Cindy.", d.texte)
+    }
+
+    @Test fun rienEnDoubleSiLeMoteurRepeteTout() {
+        d.demarrer(); d.segment("Acheter du pain."); d.entendu("acheter du pain et du lait")
+        assertEquals("Acheter du pain. Et du lait", d.tout)
+        d.segment("Acheter du pain, et du lait"); d.phrase("acheter du pain et du lait")
+        assertEquals("Acheter du pain. Et du lait", d.texte)
+    }
+
+    @Test fun uneErreurApresUnePhraseRelance() {
+        d.demarrer(); d.segment("un deux trois"); d.echec(SpeechRecognizer.ERROR_NO_MATCH)
+        d.echec(SpeechRecognizer.ERROR_NO_MATCH); assertTrue(d.ecoute); assertEquals("Un deux trois", d.texte)
+    }
+
+    @Test fun googleAvantLeMoteurDuTelephone() {
+        val s = "com.samsung.x" to "S"; val t = "com.google.android.tts" to "T"; val g = "com.google.android.googlequicksearchbox" to "G"
+        assertEquals(listOf(g, t, null), ordreServices(listOf(s, t, g))); assertEquals(listOf(null), ordreServices(listOf(s)))
+    }
 }
