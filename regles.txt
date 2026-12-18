@@ -1,0 +1,51 @@
+[33m[1m⚠  emulators:[22m[39m You are not currently authenticated so some features may not work correctly. Please run [1mfirebase login[22m to authenticate the CLI.
+[36m[1mi  emulators:[22m[39m Starting emulators: firestore
+[36m[1mi  emulators:[22m[39m Detected demo project ID "demo-notes", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+[33m[1m⚠ [22m[39m It appears you are running in a CI environment. You can avoid downloading the Firestore Emulator repeatedly by caching the /home/runner/.cache/firebase/emulators directory.
+[36m[1mi  firestore:[22m[39m downloading cloud-firestore-emulator-v1.19.8.jar...
+
+[36m[1mi  firestore:[22m[39m Firestore Emulator logging to [1mfirestore-debug.log[22m
+[32m[1m✔  firestore:[22m[39m Firestore Emulator UI websocket is running on 9150.
+[36m[1mi [22m[39m Running script: [1mnode test.mjs[22m
+OK   Thomas crée une note privée
+OK   Thomas crée une note partagée
+OK   Thomas relit sa note privée
+OK   Cindy ne peut PAS lire la note privée
+OK   Cindy ne peut PAS lister toutes les notes
+OK   Cindy ne peut PAS lister les notes de Thomas
+[2026-12-18T12:48:45.465Z]  @firebase/firestore: Firestore (11.10.0): GrpcConnection RPC 'Write' stream 0x2d339e33 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L24:24 for 'update' @ L24, false for 'update' @ L24
+OK   Cindy ne peut PAS rendre partagée une note privée
+[2026-12-18T12:48:45.487Z]  @firebase/firestore: Firestore (11.10.0): GrpcConnection RPC 'Write' stream 0x2d339e34 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L24:24 for 'update' @ L24, false for 'update' @ L24
+[2026-12-18T12:48:45.508Z]  @firebase/firestore: Firestore (11.10.0): GrpcConnection RPC 'Write' stream 0x2d339e35 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L32:24 for 'delete' @ L32, false for 'delete' @ L32
+OK   Cindy ne peut PAS modifier ni supprimer la note privée
+OK   Cindy liste les notes partagées, et elles seules
+OK   Cindy coche un article de la note partagée
+[2026-12-18T12:48:45.603Z]  @firebase/firestore: Firestore (11.10.0): GrpcConnection RPC 'Write' stream 0x2d339e36 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L24:24 for 'update' @ L24, false for 'update' @ L24
+[2026-12-18T12:48:45.622Z]  @firebase/firestore: Firestore (11.10.0): GrpcConnection RPC 'Write' stream 0x2d339e37 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L24:24 for 'update' @ L24, false for 'update' @ L24
+[2026-12-18T12:48:45.639Z]  @firebase/firestore: Firestore (11.10.0): GrpcConnection RPC 'Write' stream 0x2d339e38 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L24:24 for 'update' @ L24, false for 'update' @ L24
+[2026-12-18T12:48:45.655Z]  @firebase/firestore: Firestore (11.10.0): GrpcConnection RPC 'Write' stream 0x2d339e39 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L32:24 for 'delete' @ L32, false for 'delete' @ L32
+OK   Cindy ne peut PAS rendre privée, jeter ou supprimer la note partagée
+[2026-12-18T12:48:45.677Z]  @firebase/firestore: Firestore (11.10.0): GrpcConnection RPC 'Write' stream 0x2d339e3a error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L18, evaluation error at L24:24 for 'update' @ L24, false for 'create' @ L18
+OK   Cindy ne peut PAS créer une note au nom de Thomas
+OK   Cindy liste ses propres notes
+OK   Thomas arrête le partage : Cindy perd l’accès
+[2026-12-18T12:48:45.775Z]  @firebase/firestore: Firestore (11.10.0): GrpcConnection RPC 'Write' stream 0x2d339e3c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L18, false for 'update' @ L24
+[2026-12-18T12:48:45.812Z]  @firebase/firestore: Firestore (11.10.0): GrpcConnection RPC 'Write' stream 0x2d339e3e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L18, false for 'update' @ L24
+OK   Un inconnu ou un visiteur n’a accès à rien
+OK   Thomas supprime sa note
+TOUT EST BON
+[32m[1m✔ [22m[39m Script exited successfully (code 0)
+[36m[1mi  emulators:[22m[39m Shutting down emulators.
+[36m[1mi  firestore:[22m[39m Stopping Firestore Emulator
+[36m[1mi  hub:[22m[39m Stopping emulator hub
+[36m[1mi  logging:[22m[39m Stopping Logging Emulator
