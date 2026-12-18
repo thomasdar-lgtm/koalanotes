@@ -42,7 +42,7 @@ import kotlinx.coroutines.withContext
 
 sealed interface Screen {
     data object Accueil : Screen
-    data class Edition(val note: Note, val nouvelle: Boolean) : Screen
+    data class Edition(val note: Note, val nouvelle: Boolean, val dictee: Boolean = false) : Screen
     data object Dictee : Screen
     data object Reglages : Screen
     data object Corbeille : Screen
@@ -171,6 +171,7 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
                 s.note, s.nouvelle, state.actives.firstOrNull { it.id == s.note.id }, moi, s.note.owner == repo.uid, state.tags,
                 onCreer = { repo.creer(it) }, onModifier = { a, b -> repo.modifier(a, b) }, onSupprimer = { repo.supprimer(it) },
                 onCorbeille = { jeter(it) }, onBack = { if (screen == s) screen = Screen.Accueil }, colis = colis,
+                corriger = if (s.dictee) ({ t, etape -> Correcteur.corriger(ctx, t, etape) }) else null,
             )
         }
         Screen.Dictee -> DicteeScreen(
@@ -178,7 +179,7 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
                 // Enregistrée tout de suite : rien ne se perd si on quitte l'appli
                 val n = Note(nouvelId("n"), repo.uid, moi.id, texte = t, creeLe = System.currentTimeMillis())
                 repo.creer(n)
-                screen = Screen.Edition(n, false)
+                screen = Screen.Edition(n, false, dictee = true)
             },
             onAnnuler = { screen = Screen.Accueil },
         )

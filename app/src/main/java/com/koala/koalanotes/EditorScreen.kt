@@ -85,6 +85,8 @@ fun EditorScreen(
     depart: Note, nouvelle: Boolean, distante: Note?, moi: Who, aMoi: Boolean, tagsConnus: List<String>,
     onCreer: (Note) -> Unit, onModifier: (Note, Note) -> Unit, onSupprimer: (Note) -> Unit,
     onCorbeille: (Note) -> Unit, onBack: () -> Unit, colis: List<Colis>? = null,
+    /** Pour une note dictée : corrige le texte selon le sens des phrases. */
+    corriger: (suspend (String, (String) -> Unit) -> Correction)? = null,
 ) {
     val ctx = LocalContext.current
     val clavier = LocalSoftwareKeyboardController.current
@@ -135,6 +137,29 @@ fun EditorScreen(
     val focusManager = LocalFocusManager.current
     fun ranger() { clavier?.hide(); focusManager.clearFocus() }
     BackHandler { ranger(); onBack() }
+
+    // Correction d'une note dictée
+    val original = remember { depart.texte }
+    var corrige by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        if (corriger == null || original.isBlank()) return@LaunchedEffect
+        info = "Correction du texte…"
+        when (val c = corriger(original) { info = it }) {
+            is Correction.Faite -> when {
+                // Tu as déjà repris le texte à la main : on n'y touche pas
+                n.texte != original || n.liste -> info = null
+                c.texte == original -> { info = "Rien à corriger"; delay(2500); info = null }
+                else -> { info = null; corrige = c.texte; n = n.copy(texte = c.texte) }
+            }
+            Correction.Indisponible -> {
+                val p = ctx.getSharedPreferences("correcteur", android.content.Context.MODE_PRIVATE)
+                if (p.getBoolean("prevenu", false)) info = null
+                else { p.edit().putBoolean("prevenu", true).apply(); info = "Correction non disponible sur ce téléphone"; delay(6000); info = null }
+            }
+            is Correction.Echec -> { info = "Correction impossible : ${c.raison}"; delay(12000); info = null }
+        }
+    }
 
     Column((if (n.couleur == 0) Modifier.fillMaxSize().fondAppli() else Modifier.fillMaxSize().background(pinceauNote(n.couleur))).papier().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -220,6 +245,19 @@ fun EditorScreen(
             Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().shadow(12.dp, RoundedCornerShape(26.dp)).clip(RoundedCornerShape(26.dp))
                 .background(Fond2).border(1.dp, Trait, RoundedCornerShape(26.dp)),
         ) {
+        val corr = corrige
+        val surOriginal = n.texte == original
+        if (info != null || (corr != null && !n.liste && (surOriginal || n.texte == corr))) Row(
+            Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp).heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                info ?: if (surOriginal) "Texte d'origine" else "Texte corrigé", color = if (info == null && !surOriginal) Vert else Doux,
+                fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+            )
+            if (info == null && corr != null) TextButton(onClick = { n = n.copy(texte = if (surOriginal) corr else original) }) {
+                Text(if (surOriginal) "Remettre la correction" else "Voir l'original", fontWeight = FontWeight.Bold)
+            }
+        }
         AnimatedVisibility(couleurs) { Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp)) { Couleurs(n.couleur) { n = n.copy(couleur = it) } } }
         AnimatedVisibility(etiquettes) { PanneauTags(n.tags, tagsConnus) { n = n.copy(tags = it) } }
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.SpaceAround) {

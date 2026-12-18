@@ -62,4 +62,17 @@ class DicteeTest {
         val s = "com.samsung.x" to "S"; val t = "com.google.android.tts" to "T"; val g = "com.google.android.googlequicksearchbox" to "G"
         assertEquals(listOf(g, t, null), ordreServices(listOf(s, t, g))); assertEquals(listOf(null), ordreServices(listOf(s)))
     }
+
+    @Test fun decoupageSansRienPerdre() {
+        val t = "Première phrase. Une deuxième, plus longue ! Et la fin\navec une ligne. " + "mot ".repeat(300)
+        for (max in listOf(30, 120, 400)) { val l = decouper(t, max); assertEquals(t, l.joinToString("")); assertTrue(l.all { it.length <= max }) }
+    }
+
+    @Test fun seulesLesVraiesCorrectionsSontAcceptees() {
+        assertTrue(correctionPlausible("il faut acheter du pin et du lait", "Il faut acheter du pain et du lait."))
+        assertTrue(correctionPlausible("appelé Cindy", "Appeler Cindy"))
+        assertFalse(correctionPlausible("il faut acheter du pin et du lait", "Voici le texte corrigé : courses à faire demain matin"))
+        assertFalse(correctionPlausible("il faut acheter du pin et du lait pour demain", "Il faut acheter."))
+        assertFalse(correctionPlausible("bonjour", ""))
+    }
 }

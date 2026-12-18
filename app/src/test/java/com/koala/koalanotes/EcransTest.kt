@@ -244,4 +244,37 @@ class EcransTest {
         r.onNodeWithText("Privées dans le widget").performClick(); r.waitForIdle(); assertFalse(v)
         Theme.mode = "sombre"
     }
+
+    private fun editeurDicte(c: suspend (String, (String) -> Unit) -> Correction) {
+        val dictee = Note("x", "T", "thomas", texte = "acheter du pin", majLe = j)
+        serveur = dictee
+        montrer { EditorScreen(dictee, false, serveur, Who.THOMAS, true, emptyList(), {}, { _, b -> serveur = b }, {}, {}, {}, null, c) }
+        r.mainClock.advanceTimeBy(1500); r.waitForIdle()
+    }
+
+    @Test fun dicteeCorrigeeEtRetourALOriginal() {
+        editeurDicte { _, _ -> Correction.Faite("Acheter du pain") }
+        assertEquals("Acheter du pain", serveur!!.texte); photo("24-correction")
+        r.onNodeWithText("Voir l'original").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals("acheter du pin", serveur!!.texte)
+        r.onNodeWithText("Remettre la correction").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals("Acheter du pain", serveur!!.texte)
+        r.onNodeWithTag("texte").performTextReplacement("Autre chose"); r.waitForIdle()
+        r.onNodeWithText("Voir l'original").assertDoesNotExist()
+    }
+
+    @Test fun laCorrectionNEcrasePasCeQueJEcris() {
+        val attente = kotlinx.coroutines.CompletableDeferred<Correction>()
+        editeurDicte { _, _ -> attente.await() }
+        r.onNodeWithText("Correction du texte…").assertExists()
+        r.onNodeWithTag("texte").performTextReplacement("Écrit à la main"); r.waitForIdle()
+        attente.complete(Correction.Faite("Acheter du pain")); r.mainClock.advanceTimeBy(1500); r.waitForIdle()
+        assertEquals("Écrit à la main", serveur!!.texte)
+    }
+
+    @Test fun correctionImpossibleLaisseLeTexte() {
+        editeurDicte { _, _ -> Correction.Echec("essai") }
+        r.mainClock.advanceTimeBy(15000); r.waitForIdle()
+        assertEquals("acheter du pin", serveur!!.texte)
+    }
 }
