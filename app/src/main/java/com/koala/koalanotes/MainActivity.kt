@@ -48,13 +48,18 @@ sealed interface Screen {
     data class Reflexion(val brut: String, val regles: Commande) : Screen
     data object Reglages : Screen
     data object Corbeille : Screen
+    data class Envoi(val p: Partage) : Screen
 }
 
 class MainActivity : ComponentActivity() {
     /** Demande venue du widget : (action, id). */
     private var demande by mutableStateOf<Pair<String, String>?>(null)
 
+    /** Texte reçu d'une autre appli. */
+    private var partage by mutableStateOf<Partage?>(null)
+
     private fun lire(i: Intent?) {
+        lirePartage(i)?.let { partage = it; i?.action = null; return }
         val a = i?.getStringExtra("action") ?: return
         demande = a to i.getStringExtra("id").orEmpty()
         i.removeExtra("action")
@@ -87,14 +92,14 @@ class MainActivity : ComponentActivity() {
                     val s = if (clair) SystemBarStyle.light(TRANSPARENT, TRANSPARENT) else SystemBarStyle.dark(TRANSPARENT)
                     this@MainActivity.enableEdgeToEdge(s, s)
                 }
-                Surface(Modifier.fillMaxSize(), color = Fond) { App(repo, demande) { demande = null } }
+                Surface(Modifier.fillMaxSize(), color = Fond) { App(repo, demande, { demande = null }, partage) { partage = null } }
             }
         }
     }
 }
 
 @Composable
-fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) {
+fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit, partage: Partage? = null, onPartageFait: () -> Unit = {}) {
     var signedIn by remember { mutableStateOf(repo.signedIn) }
     var moiEtat by remember { mutableStateOf(repo.moi) }
     if (!signedIn) { Box(Modifier.fondAppli()) { LoginScreen(repo) { signedIn = true } }; return }
@@ -171,6 +176,7 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
     }
     fun jeter(n: Note) { repo.modifier(n.copy(corbeille = 0), n.copy(corbeille = System.currentTimeMillis())); jetee = n; screen = Screen.Accueil }
 
+    LaunchedEffect(partage) { if (partage != null) { screen = Screen.Envoi(partage); onPartageFait() } }
     LaunchedEffect(demande, state.loaded) {
         when (demande?.first) {
             "note" -> { nouvelle(false); onDemandeFaite() }
@@ -237,6 +243,15 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
             moi, upd, state.corbeille.size, repo.widgetPrivees, { repo.widgetPrivees = it },
             onCorbeille = { screen = Screen.Corbeille }, onExporter = { repo.exporter() }, onImporter = { repo.importer(it) },
             onSignOut = { repo.signOut(); moiEtat = null; signedIn = false }, onBack = { screen = Screen.Accueil },
+        )
+        is Screen.Envoi -> EnvoiScreen(
+            s.p, state.actives,
+            onNouvelle = {
+                val n = Note(nouvelId("n"), repo.uid, moi.id, s.p.titre, s.p.texte, creeLe = System.currentTimeMillis())
+                repo.creer(n); screen = Screen.Edition(n, false)
+            },
+            onAjouter = { n -> val a = ajouterTexte(n, s.p); repo.modifier(n, a); screen = Screen.Edition(a, false) },
+            onAnnuler = { screen = Screen.Accueil },
         )
         Screen.Corbeille -> CorbeilleScreen(
             state.corbeille, { repo.modifier(it, it.copy(corbeille = 0)) }, { l -> l.forEach { repo.supprimer(it) } }, { screen = Screen.Reglages },

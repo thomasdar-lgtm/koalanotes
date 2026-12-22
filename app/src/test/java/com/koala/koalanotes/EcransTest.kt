@@ -327,4 +327,19 @@ class EcransTest {
         r.onNodeWithContentDescription("Annuler la modification").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
         assertEquals("Demander à Papa", serveur!!.texte)
     }
+
+    @Test fun envoyerVersKoalanotes() {
+        val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_SUBJECT, "Recette des crêpes").putExtra(android.content.Intent.EXTRA_TEXT, "Recette des crêpes https://exemple.fr/crepes")
+        val p = lirePartage(i)!!
+        assertEquals(Partage("Recette des crêpes", "https://exemple.fr/crepes"), p)
+        assertNull(lirePartage(android.content.Intent(android.content.Intent.ACTION_VIEW)))
+        var choisie: Note? = null
+        montrer { EnvoiScreen(p, notes, {}, { choisie = it }, {}) }
+        photo("29-envoi")
+        r.onNodeWithText("Courses").performClick(); assertEquals("n2", choisie?.id)
+        val liste = ajouterTexte(notes[1], Partage("", "- Farine\n- Sucre\n"))
+        assertEquals(listOf("Farine", "Sucre"), liste.items.takeLast(2).map { it.texte }); assertEquals(11, liste.items.size)
+        assertEquals("Demander à Papa\n\nRecette des crêpes\nhttps://exemple.fr/crepes", ajouterTexte(notes[3], p).texte)
+    }
 }

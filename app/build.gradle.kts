@@ -12,8 +12,8 @@ android {
         applicationId = "com.koala.koalanotes"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.10.0"
+        versionCode = 21
+        versionName = "1.11.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
