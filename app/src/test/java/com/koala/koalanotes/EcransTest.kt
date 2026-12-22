@@ -39,7 +39,7 @@ class EcransTest {
     private fun photo(nom: String) { r.waitForIdle(); r.onAllNodes(isRoot()).onLast().captureRoboImage("build/captures/$nom.png") }
 
     @Composable private fun accueil(e: NotesState = etat) {
-        HomeScreen(e, Who.THOMAS, UpdateState(), Filtre.Toutes, {}, "", {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
+        HomeScreen(e, Who.THOMAS, UpdateState(), Filtre.Toutes, {}, "", {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
     }
 
     @Test fun accueilSombre() { Theme.mode = "sombre"; montrer { accueil() }; photo("1-accueil-sombre") }
@@ -341,5 +341,22 @@ class EcransTest {
         val liste = ajouterTexte(notes[1], Partage("", "- Farine\n- Sucre\n"))
         assertEquals(listOf("Farine", "Sucre"), liste.items.takeLast(2).map { it.texte }); assertEquals(11, liste.items.size)
         assertEquals("Demander à Papa\n\nRecette des crêpes\nhttps://exemple.fr/crepes", ajouterTexte(notes[3], p).texte)
+    }
+
+    @Test fun lireUnPapier() {
+        assertEquals("Lait\nPain\n\nRappeler Jean", texteDe(listOf(listOf(" Lait", "Pain", ""), listOf(), listOf("Rappeler Jean"))))
+        var cam: Boolean? = null
+        montrer { HomeScreen(etat, Who.THOMAS, UpdateState(), Filtre.Toutes, {}, "", {}, {}, {}, {}, { cam = it }, { _, _ -> }, {}, {}, {}) }
+        r.onNodeWithContentDescription("Lire une photo").performClick(); r.waitForIdle()
+        photo("30-photo-choix")
+        r.onNodeWithText("Prendre une photo").performClick(); r.waitForIdle(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals(true, cam)
+    }
+
+    @Test fun texteLuSurLaPhoto() {
+        val p = Partage("", "Lait\nPain\nBeurre", photo = true)
+        montrer { EnvoiScreen(p, notes, {}, {}, {}) }
+        photo("31-photo-lue")
+        val l = ajouterTexte(notes[1], p); assertEquals(listOf("Lait", "Pain", "Beurre"), l.items.takeLast(3).map { it.texte })
     }
 }

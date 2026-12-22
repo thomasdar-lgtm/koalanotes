@@ -70,11 +70,13 @@ fun HomeScreen(
     filtre: Filtre, onFiltre: (Filtre) -> Unit,
     recherche: String, onRecherche: (String) -> Unit,
     onOuvrir: (Note) -> Unit, onNouvelle: (Boolean) -> Unit, onVocal: () -> Unit,
+    onPhoto: (camera: Boolean) -> Unit,
     onModifier: (Note, Note) -> Unit, onCorbeille: (Note) -> Unit,
     onReglages: () -> Unit, onRelancer: () -> Unit,
     annuler: (() -> Unit)? = null, grille: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
 ) {
     var actions by remember { mutableStateOf<String?>(null) }
+    var photo by remember { mutableStateOf(false) }
     val l = remember(state.notes, filtre, recherche) { visibles(state.notes, filtre, recherche) }
     var actif by remember { mutableStateOf(false) }
     // L'accueil ne se cale au-dessus du clavier que pendant une recherche : au retour d'une note,
@@ -180,11 +182,17 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     GrosBouton("Liste", R.drawable.ic_coche, false, Modifier.weight(1f)) { onNouvelle(true) }
-                    GrosBouton(null, R.drawable.ic_micro, false, Modifier.width(62.dp), "Note vocale") { onVocal() }
+                    GrosBouton(null, R.drawable.ic_micro, false, Modifier.width(58.dp), "Note vocale") { onVocal() }
+                    GrosBouton(null, R.drawable.ic_photo, false, Modifier.width(58.dp), "Lire une photo") { photo = true }
                     GrosBouton("Note", R.drawable.ic_texte, true, Modifier.weight(1f)) { onNouvelle(false) }
                 }
             }
         }
+    }
+    if (photo) Feuille("Lire le texte d'un papier", { photo = false }) { fermer ->
+        Text("La lecture se fait sur le téléphone, rien n'est envoyé.", color = Doux, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
+        LigneAction("Prendre une photo", res = R.drawable.ic_photo) { fermer { photo = false; onPhoto(true) } }
+        LigneAction("Choisir une image", res = R.drawable.ic_ajouter) { fermer { photo = false; onPhoto(false) } }
     }
     state.notes.firstOrNull { it.id == actions }?.let { n ->
         ActionsNote(n, state.aMoi(n), moi, { onModifier(n, it) }, { actions = null; onCorbeille(n) }, { actions = null })

@@ -12,8 +12,8 @@ android {
         applicationId = "com.koala.koalanotes"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "1.11.0"
+        versionCode = 22
+        versionName = "1.12.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
@@ -83,6 +83,7 @@ dependencies {
     implementation("com.google.mlkit:genai-proofreading:1.0.0-beta1")
     // Assistant : compréhension des phrases libres (Gemini Nano)
     implementation("com.google.mlkit:genai-prompt:1.0.0")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.8.1")
 
     testImplementation("junit:junit:4.13.2")

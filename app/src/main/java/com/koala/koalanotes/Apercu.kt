@@ -114,11 +114,11 @@ private fun Marqueur(contenu: @Composable RowScope.() -> Unit) = Row(
 
 /** Pendant que l'IA lit la dictée. */
 @Composable
-fun ReflexionVue() = Column(
+fun ReflexionVue(texte: String = "Je réfléchis…") = Column(
     Modifier.fillMaxSize().fondAppli().safeDrawingPadding(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
 ) {
     androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.logo), null, Modifier.size(120.dp))
     Spacer(Modifier.height(20.dp))
     androidx.compose.material3.CircularProgressIndicator(color = Jaune, strokeWidth = 3.dp, modifier = Modifier.size(34.dp))
-    Text("Je réfléchis…", color = Encre, fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 16.dp))
+    Text(texte, color = Encre, fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 16.dp))
 }

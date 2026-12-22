@@ -38,6 +38,7 @@ import android.os.Handler
 import android.os.Looper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 sealed interface Screen {
@@ -48,6 +49,7 @@ sealed interface Screen {
     data class Reflexion(val brut: String, val regles: Commande) : Screen
     data object Reglages : Screen
     data object Corbeille : Screen
+    data object Lecture : Screen
     data class Envoi(val p: Partage) : Screen
 }
 
@@ -58,7 +60,14 @@ class MainActivity : ComponentActivity() {
     /** Texte reçu d'une autre appli. */
     private var partage by mutableStateOf<Partage?>(null)
 
+    /** Image reçue d'une autre appli, à lire. */
+    private var image by mutableStateOf<android.net.Uri?>(null)
+
     private fun lire(i: Intent?) {
+        if (i?.action == Intent.ACTION_SEND && i.type?.startsWith("image/") == true) {
+            @Suppress("DEPRECATION") val u = i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+            if (u != null) { image = u; i.action = null; return }
+        }
         lirePartage(i)?.let { partage = it; i?.action = null; return }
         val a = i?.getStringExtra("action") ?: return
         demande = a to i.getStringExtra("id").orEmpty()
@@ -92,14 +101,14 @@ class MainActivity : ComponentActivity() {
                     val s = if (clair) SystemBarStyle.light(TRANSPARENT, TRANSPARENT) else SystemBarStyle.dark(TRANSPARENT)
                     this@MainActivity.enableEdgeToEdge(s, s)
                 }
-                Surface(Modifier.fillMaxSize(), color = Fond) { App(repo, demande, { demande = null }, partage) { partage = null } }
+                Surface(Modifier.fillMaxSize(), color = Fond) { App(repo, demande, { demande = null }, partage, { partage = null }, image) { image = null } }
             }
         }
     }
 }
 
 @Composable
-fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit, partage: Partage? = null, onPartageFait: () -> Unit = {}) {
+fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit, partage: Partage? = null, onPartageFait: () -> Unit = {}, image: android.net.Uri? = null, onImageFaite: () -> Unit = {}) {
     var signedIn by remember { mutableStateOf(repo.signedIn) }
     var moiEtat by remember { mutableStateOf(repo.moi) }
     if (!signedIn) { Box(Modifier.fondAppli()) { LoginScreen(repo) { signedIn = true } }; return }
@@ -176,6 +185,25 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit, 
     }
     fun jeter(n: Note) { repo.modifier(n.copy(corbeille = 0), n.copy(corbeille = System.currentTimeMillis())); jetee = n; screen = Screen.Accueil }
 
+    val portee = androidx.compose.runtime.rememberCoroutineScope()
+    val lireImage: (android.net.Uri) -> Unit = { uri ->
+        screen = Screen.Lecture
+        portee.launch {
+            val t = runCatching { lirePhoto(ctx, uri) }.getOrNull()
+            if (screen == Screen.Lecture) {
+                if (t.isNullOrBlank()) { toast(ctx, "Je n'ai pas trouvé de texte sur cette image"); screen = Screen.Accueil }
+                else screen = Screen.Envoi(Partage("", t, photo = true))
+            }
+        }
+    }
+    var photoUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    val camera = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
+        photoUri?.let { if (ok) lireImage(it) }
+    }
+    val galerie = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { u ->
+        u?.let(lireImage)
+    }
+    LaunchedEffect(image) { image?.let { lireImage(it); onImageFaite() } }
     LaunchedEffect(partage) { if (partage != null) { screen = Screen.Envoi(partage); onPartageFait() } }
     LaunchedEffect(demande, state.loaded) {
         when (demande?.first) {
@@ -204,6 +232,14 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit, 
             HomeScreen(
                 state, moi, upd, filtre, { filtre = it }, recherche, { recherche = it },
                 onOuvrir = { screen = Screen.Edition(it, false) }, onNouvelle = { nouvelle(it) }, onVocal = { screen = Screen.Dictee },
+                onPhoto = { cam ->
+                    if (cam) {
+                        val f = java.io.File(ctx.cacheDir, "photos").apply { mkdirs() }.resolve("papier.jpg")
+                        val u = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+                        photoUri = u
+                        runCatching { camera.launch(u) }.onFailure { toast(ctx, "Aucune appli photo trouvée") }
+                    } else galerie.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
                 onModifier = { a, b -> repo.modifier(a, b) }, onCorbeille = { jeter(it) },
                 onReglages = { screen = Screen.Reglages }, onRelancer = { repo.relancer() },
                 grille = grille, annuler = jetee?.let { n -> { repo.modifier(n.copy(corbeille = 1), n.copy(corbeille = 0)); jetee = null } },
@@ -253,6 +289,7 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit, 
             onAjouter = { n -> val a = ajouterTexte(n, s.p); repo.modifier(n, a); screen = Screen.Edition(a, false) },
             onAnnuler = { screen = Screen.Accueil },
         )
+        Screen.Lecture -> { BackHandler { screen = Screen.Accueil }; ReflexionVue("Je lis le papier…") }
         Screen.Corbeille -> CorbeilleScreen(
             state.corbeille, { repo.modifier(it, it.copy(corbeille = 0)) }, { l -> l.forEach { repo.supprimer(it) } }, { screen = Screen.Reglages },
         )

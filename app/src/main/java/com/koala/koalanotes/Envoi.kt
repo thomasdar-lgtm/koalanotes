@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Texte ou lien reçu d'une autre appli. */
-data class Partage(val titre: String, val texte: String)
+data class Partage(val titre: String, val texte: String, val photo: Boolean = false)
 
 fun lirePartage(i: Intent?): Partage? {
     if (i?.action != Intent.ACTION_SEND || i.type?.startsWith("text/") != true) return null
@@ -68,12 +68,12 @@ fun EnvoiScreen(p: Partage, notes: List<Note>, onNouvelle: () -> Unit, onAjouter
     var recherche by remember { mutableStateOf("") }
     val l = remember(notes, recherche) { visibles(notes, Filtre.Toutes, recherche).take(40) }
     Column(Modifier.fillMaxSize().fondAppli().safeDrawingPadding().padding(horizontal = 18.dp, vertical = 12.dp)) {
-        Text("Envoyer vers Koalanotes", color = Encre, fontFamily = Titres, fontWeight = FontWeight.Black, fontSize = 24.sp)
+        Text(if (p.photo) "Texte lu sur la photo" else "Envoyer vers Koalanotes", color = Encre, fontFamily = Titres, fontWeight = FontWeight.Black, fontSize = 24.sp)
         Column(
             Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Fond2).border(1.dp, Trait, RoundedCornerShape(20.dp)).padding(16.dp),
         ) {
             if (p.titre.isNotBlank()) Text(p.titre, color = Encre, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (p.texte.isNotBlank()) Text(p.texte, color = Doux, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            if (p.texte.isNotBlank()) Text(p.texte, color = Doux, fontSize = 15.sp, lineHeight = 21.sp, maxLines = if (p.photo) 8 else 4, overflow = TextOverflow.Ellipsis)
         }
         Button(onClick = onNouvelle, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(54.dp), shape = RoundedCornerShape(20.dp)) {
             Icone(R.drawable.ic_texte, null, Sombre, 24); Spacer(Modifier.width(9.dp))
