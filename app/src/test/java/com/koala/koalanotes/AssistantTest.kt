@@ -2,7 +2,12 @@ package com.koala.koalanotes
 
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class AssistantTest {
     private fun c(s: String) = comprendre(s)
 
