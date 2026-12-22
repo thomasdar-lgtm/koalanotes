@@ -237,3 +237,15 @@ fun quandCourt(ms: Long, maintenant: Long = System.currentTimeMillis()): String 
         else -> "${d.dayOfMonth} ${MOIS_COURTS[d.monthValue - 1]}" + if (d.year != a.year) " ${d.year}" else ""
     }
 }
+
+/** Rang d'un élément déplacé : entre ses nouveaux voisins. */
+fun nouvelOrdre(l: List<Item>, i: Int): Double? {
+    if (i !in l.indices) return null
+    val avant = l.getOrNull(i - 1)?.ordre; val apres = l.getOrNull(i + 1)?.ordre
+    return when {
+        avant == null && apres == null -> null
+        avant == null -> apres!! - 1
+        apres == null -> avant + 1
+        else -> (avant + apres) / 2
+    }
+}

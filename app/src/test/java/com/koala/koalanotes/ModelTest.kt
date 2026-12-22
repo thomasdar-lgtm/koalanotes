@@ -123,4 +123,12 @@ class ModelTest {
         assertEquals(x, Note.fromMap("n1", x.toMap())); assertEquals(setOf("items.a.c"), differences(achats, x).keys)
         assertEquals("k1", fusion(achats, x, achats).items[0].colis)
     }
+
+    @Test fun rangApresDeplacement() {
+        val l = listOf(Item("a", ordre = 1.0), Item("b", ordre = 2.0), Item("c", ordre = 3.0))
+        assertEquals(1.5, nouvelOrdre(listOf(l[0], l[2], l[1]), 1)!!, 0.0)
+        assertEquals(0.0, nouvelOrdre(listOf(l[2], l[0], l[1]), 0)!!, 0.0)
+        assertEquals(4.0, nouvelOrdre(listOf(l[1], l[2], l[0]), 2)!!, 0.0)
+        assertNull(nouvelOrdre(listOf(l[0]), 0))
+    }
 }

@@ -1,5 +1,18 @@
 package com.koala.koalanotes
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -324,8 +337,9 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
     var choixColis by remember { mutableStateOf<String?>(null) }
     var choixStatut by remember { mutableStateOf<String?>(null) }
     @Composable
-    fun ligne(it: Item) = key(it.id) {
+    fun ligne(it: Item, poignee: @Composable () -> Unit = {}) = key(it.id) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            poignee()
             if (n.suivi) IconButton(onClick = { choixStatut = it.id }, modifier = Modifier.size(44.dp)) {
                 Pastille(it.statut, 36, Modifier.semantics { contentDescription = "Statut de ${it.texte} : ${STATUTS[it.statut]}" })
             } else IconButton(
@@ -353,6 +367,7 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
             }
         }
     }
+    val deplacer: (String, Double) -> Unit = { id, o -> onNote(n.copy(items = trier(n.items.map { x -> if (x.id == id) x.copy(ordre = o) else x }))) }
     @Composable
     fun ajouter() = Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { val (a, id) = ajouterItem(n); onNote(a); onFocus(id) }.padding(vertical = 11.dp, horizontal = 10.dp),
@@ -368,11 +383,11 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
             Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(20.dp)).background(Voile).border(1.dp, Trait, RoundedCornerShape(20.dp)).padding(horizontal = 6.dp, vertical = 8.dp),
         ) {
             TitreStatut(s, l.size)
-            l.forEach { ligne(it) }
+            Reordonnable(l, deplacer) { it, p -> ligne(it, p) }
             if (s == 0) ajouter()
         }
     } else {
-        n.aFaire.forEach { ligne(it) }
+        Reordonnable(n.aFaire, deplacer) { it, p -> ligne(it, p) }
         ajouter()
     }
     if (!n.suivi && n.faits.isNotEmpty()) {
@@ -381,7 +396,7 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
             TextButton(onClick = { onNote(n.copy(items = n.items.map { if (it.fait) it.avecStatut(0) else it })) }) { Text("Tout décocher", fontSize = 13.sp) }
             TextButton(onClick = { onNote(n.copy(items = n.aFaire)) }) { Text("Retirer", fontSize = 13.sp) }
         }
-        n.faits.forEach { ligne(it) }
+        Reordonnable(n.faits, deplacer) { it, p -> ligne(it, p) }
     }
     n.items.firstOrNull { it.id == choixStatut }?.let { i ->
         DialogueStatut(i, { s -> onNote(n.copy(items = n.items.map { if (it.id == i.id) it.avecStatut(s) else it })) }, { choixStatut = null },
@@ -404,6 +419,70 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
             },
             onFermer = { choixColis = null },
         )
+    }
+}
+
+/** Éléments que l'on réordonne en tirant leur poignée. Seul l'élément déplacé change (son rang), pour la synchro. */
+@Composable
+private fun Reordonnable(items: List<Item>, onOrdre: (String, Double) -> Unit, ligne: @Composable (Item, @Composable () -> Unit) -> Unit) {
+    val actuel by rememberUpdatedState(items)
+    val surOrdre by rememberUpdatedState(onOrdre)
+    val ordre = remember { mutableStateListOf<String>() }
+    var tire by remember { mutableStateOf<String?>(null) }
+    var dy by remember { mutableFloatStateOf(0f) }
+    val hauteurs = remember { mutableStateMapOf<String, Int>() }
+    val haptique = LocalHapticFeedback.current
+    fun finir() {
+        val id = tire ?: return
+        val l = ordre.mapNotNull { x -> actuel.firstOrNull { it.id == x } }
+        val change = ordre.toList() != actuel.map { it.id }
+        tire = null; dy = 0f
+        if (change) nouvelOrdre(l, l.indexOfFirst { it.id == id })?.let { surOrdre(id, it) }
+    }
+    val affiche = if (tire == null) items.map { it.id } else ordre.toList()
+    affiche.forEach { id ->
+        val item = items.firstOrNull { it.id == id } ?: return@forEach
+        key(id) {
+            val actif = tire == id
+            Box(
+                Modifier.zIndex(if (actif) 1f else 0f).onSizeChanged { hauteurs[id] = it.height }
+                    .graphicsLayer { translationY = if (actif) dy else 0f; if (actif) { scaleX = 1.02f; scaleY = 1.02f } }
+                    .then(if (actif) Modifier.shadow(10.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Fond3) else Modifier),
+            ) {
+                ligne(item) {
+                    Poignee(Modifier.pointerInput(id) {
+                        detectDragGestures(
+                            onDragStart = {
+                                ordre.clear(); ordre.addAll(actuel.map { it.id }); tire = id; dy = 0f
+                                haptique.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onDragEnd = { finir() }, onDragCancel = { finir() },
+                        ) { change, d ->
+                            change.consume()
+                            dy += d.y
+                            var i = ordre.indexOf(id)
+                            while (i in 0 until ordre.lastIndex && dy > (hauteurs[ordre[i + 1]] ?: 1) / 2f) {
+                                dy -= hauteurs[ordre[i + 1]] ?: 0; ordre.add(i + 1, ordre.removeAt(i)); i++
+                            }
+                            while (i > 0 && dy < -(hauteurs[ordre[i - 1]] ?: 1) / 2f) {
+                                dy += hauteurs[ordre[i - 1]] ?: 0; ordre.add(i - 1, ordre.removeAt(i)); i--
+                            }
+                        }
+                    })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Poignee(modifier: Modifier) = Box(
+    modifier.size(width = 24.dp, height = 44.dp).semantics { contentDescription = "Déplacer" }, contentAlignment = Alignment.Center,
+) {
+    val c = Encre.copy(alpha = 0.42f)
+    Canvas(Modifier.size(width = 9.dp, height = 15.dp)) {
+        val r = 1.7.dp.toPx()
+        for (x in 0..1) for (y in 0..2) drawCircle(c, r, Offset(r + (size.width - 2 * r) * x, r + (size.height - 2 * r) * y / 2f))
     }
 }
 

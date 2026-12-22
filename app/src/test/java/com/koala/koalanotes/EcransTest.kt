@@ -290,4 +290,17 @@ class EcransTest {
         r.onNodeWithText("Ajouter").assertExists(); r.onNodeWithText("Yaourts").assertExists()
         photo("26-assistant-ajout")
     }
+
+    @Test fun glisserPourReordonner() {
+        editeur(notes[1], false)
+        r.onAllNodesWithContentDescription("Déplacer")[0].performTouchInput {
+            down(center); repeat(12) { moveBy(androidx.compose.ui.geometry.Offset(0f, 40f)) }
+        }
+        r.waitForIdle(); photo("27-glisser")
+        r.onAllNodesWithContentDescription("Déplacer")[0].performTouchInput { up() }
+        r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        val ordre = serveur!!.items.map { it.texte }
+        assertTrue(ordre.toString(), ordre.indexOf("Article 1") in 2..5); assertEquals(9, ordre.size)
+        assertEquals(1, differences(notes[1], serveur!!).keys.count { it.startsWith("items.") })
+    }
 }
