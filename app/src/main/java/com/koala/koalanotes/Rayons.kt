@@ -24,7 +24,7 @@ private val MOTS: Map<Int, String> = mapOf(
     11 to "croquette patee litiere friandise chat chien",
 )
 
-private fun normal(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+private fun simplifier(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
     .replace("œ", "oe").replace(Regex("[^a-z0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
 
 private val EXPRESSIONS: List<Pair<String, Int>> by lazy {
@@ -47,7 +47,7 @@ private val EXPR = listOf(
 
 /** Rayon d'un article : les expressions d'abord, puis le premier mot reconnu (pluriels compris). */
 fun rayon(texte: String): Int {
-    val t = " " + normal(texte) + " "
+    val t = " " + simplifier(texte) + " "
     EXPRESSIONS.firstOrNull { (e, _) -> Regex(" ${e.replace(" ", "s? ")}s? ").containsMatchIn(t) }?.let { return it.second }
     for (m in t.trim().split(" ")) {
         SIMPLES[m]?.let { return it }
