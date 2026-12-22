@@ -1,5 +1,6 @@
 package com.koala.koalanotes
 
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.mutableFloatStateOf
@@ -122,13 +123,36 @@ fun EditorScreen(
         // base n'avance qu'au retour de la synchro : une réponse en retard n'efface donc rien
     }
 
+    // Annuler : états précédents ; une frappe continue compte pour une seule modification
+    val historique = remember { mutableStateListOf<Note>() }
+    var dernier by remember { mutableStateOf(depart) }
+    var ignorer by remember { mutableStateOf(false) }
+    var derniereSaisie by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(n) {
+        if (ignorer) { ignorer = false; dernier = n; return@LaunchedEffect }
+        if (n == dernier) return@LaunchedEffect
+        val maintenant = System.currentTimeMillis()
+        val frappe = differences(dernier, n).keys.all { it == "titre" || it == "texte" || it.endsWith(".t") }
+        if (!(frappe && maintenant - derniereSaisie < 1500 && historique.isNotEmpty())) {
+            historique.add(dernier); if (historique.size > 60) historique.removeAt(0)
+        }
+        derniereSaisie = if (frappe) maintenant else 0L
+        dernier = n
+    }
+    fun annuler() {
+        val p = historique.removeLastOrNull() ?: return
+        ignorer = true; derniereSaisie = 0L
+        n = p
+    }
+
     LaunchedEffect(distante) {
         val d = distante
         if (d != null) {
             vue = true
             val f = fusion(base, n, d)
             base = d
-            if (f != n) n = f
+            // Changement venu de l'autre téléphone : l'historique ne permettrait plus d'annuler proprement
+            if (f != n) { historique.clear(); ignorer = true; n = f }
         } else if (vue && !jetee) {
             jetee = true
             toast(ctx, "Cette note n'est plus disponible")
@@ -192,6 +216,7 @@ fun EditorScreen(
                     color = c, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                 )
             }
+            if (historique.isNotEmpty()) BoutonRond({ annuler() }) { Icone(R.drawable.ic_annuler, "Annuler la modification", Encre, 24) }
             BoutonRond({ n = n.copy(epingle = !n.epingle) }) {
                 Icone(R.drawable.ic_epingle, if (n.epingle) "Désépingler" else "Épingler", if (n.epingle) Accent else Encre, 26)
             }

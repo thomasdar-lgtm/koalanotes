@@ -303,4 +303,27 @@ class EcransTest {
         assertTrue(ordre.toString(), ordre.indexOf("Article 1") in 2..5); assertEquals(9, ordre.size)
         assertEquals(1, differences(notes[1], serveur!!).keys.count { it.startsWith("items.") })
     }
+
+    @Test fun annulerUneModification() {
+        editeur(notes[1], false)
+        r.onNodeWithContentDescription("Annuler la modification").assertDoesNotExist()
+        r.onNodeWithContentDescription("Retirer Article 2").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        r.onNodeWithContentDescription("Cocher Article 3").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals(8, serveur!!.items.size); photo("28-annuler")
+        r.onNodeWithContentDescription("Annuler la modification").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertFalse(serveur!!.items.first { it.texte == "Article 3" }.fait); assertEquals(8, serveur!!.items.size)
+        r.onNodeWithContentDescription("Annuler la modification").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals(9, serveur!!.items.size)
+        r.onNodeWithContentDescription("Annuler la modification").assertDoesNotExist()
+    }
+
+    @Test fun uneFrappeSAnnuleDUnCoup() {
+        editeur(notes[3], false)
+        r.onNodeWithTag("texte").performTextInput(" et")
+        r.onNodeWithTag("texte").performTextInput(" Maman")
+        r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals("Demander à Papa et Maman", serveur!!.texte)
+        r.onNodeWithContentDescription("Annuler la modification").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        assertEquals("Demander à Papa", serveur!!.texte)
+    }
 }
