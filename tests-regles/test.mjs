@@ -3,8 +3,8 @@ import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebas
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs } from 'firebase/firestore';
 
 const env = await initializeTestEnvironment({ projectId: 'demo-notes', firestore: { rules: readFileSync('firestore.rules', 'utf8') } });
-const T = env.authenticatedContext('uidT', { email: 'adresse-de-thomas@exemple.fr' }).firestore();
-const C = env.authenticatedContext('uidC', { email: 'adresse-de-cindy@exemple.fr' }).firestore();
+const T = env.authenticatedContext('uidT', { email: 'thomas.darregert@gmail.com' }).firestore();
+const C = env.authenticatedContext('uidC', { email: 'c.baillot26@gmail.com' }).firestore();
 const X = env.authenticatedContext('uidX', { email: 'inconnu@exemple.fr' }).firestore();
 const A = env.unauthenticatedContext().firestore();
 const note = (owner, partage) => ({ owner, partage, auteur: 'thomas', titre: 't', corbeille: 0, items: { i1: { t: 'a', f: false } } });

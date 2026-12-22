@@ -5,8 +5,8 @@ service cloud.firestore {
     // Les deux seules personnes autorisées (adresses en minuscules)
     function membre() {
       return request.auth != null && request.auth.token.email in [
-        "adresse-de-thomas@exemple.fr",
-        "adresse-de-cindy@exemple.fr"
+        "thomas.darregert@gmail.com",
+        "c.baillot26@gmail.com"
       ];
     }
 
