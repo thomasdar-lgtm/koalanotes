@@ -44,6 +44,7 @@ sealed interface Screen {
     data object Accueil : Screen
     data class Edition(val note: Note, val nouvelle: Boolean, val dictee: Boolean = false) : Screen
     data object Dictee : Screen
+    data class Apercu(val cmd: Commande, val brut: String) : Screen
     data object Reglages : Screen
     data object Corbeille : Screen
 }
@@ -124,6 +125,41 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
         if (state.loaded && !c.isNullOrEmpty()) state.actives.forEach { n -> repo.modifier(n, appliquerColis(n, c)) }
     }
 
+    fun noteDictee(t: String) {
+        // Enregistrée tout de suite : rien ne se perd si on quitte l'appli
+        val n = Note(nouvelId("n"), repo.uid, moi.id, texte = t, creeLe = System.currentTimeMillis())
+        repo.creer(n)
+        screen = Screen.Edition(n, false, dictee = true)
+    }
+    fun executer(cmd: Commande) {
+        val maintenant = System.currentTimeMillis()
+        val cible = if (cmd.type == Commande.Type.AJOUT) trouverListe(state.actives, cmd.cible) else null
+        when {
+            cible != null -> {
+                var a = cible
+                cmd.items.forEach { a = ajouterItem(a, it).first }
+                // Seule la personne qui a créé la note peut changer son partage
+                a = a.copy(couleur = cmd.couleur ?: a.couleur, epingle = a.epingle || cmd.epingle, partage = if (cible.owner == repo.uid) a.partage || cmd.partage else a.partage)
+                repo.modifier(cible, a)
+                screen = Screen.Edition(a, false)
+            }
+            cmd.type == Commande.Type.NOTE -> {
+                val n = Note(nouvelId("n"), repo.uid, moi.id, cmd.titre, cmd.texte, couleur = cmd.couleur ?: 0, partage = cmd.partage, epingle = cmd.epingle, creeLe = maintenant)
+                repo.creer(n)
+                screen = Screen.Edition(n, false, dictee = cmd.texte.isNotBlank())
+            }
+            else -> {
+                val n = Note(
+                    nouvelId("n"), repo.uid, moi.id, if (cmd.type == Commande.Type.AJOUT) majuscule(cmd.cible) else cmd.titre, liste = true,
+                    items = cmd.items.mapIndexed { i, x -> Item(nouvelId(), x, false, i + 1.0) }.ifEmpty { listOf(Item(nouvelId(), ordre = 1.0)) },
+                    couleur = cmd.couleur ?: 0, partage = cmd.partage, epingle = cmd.epingle, creeLe = maintenant,
+                )
+                repo.creer(n)
+                screen = Screen.Edition(n, false)
+            }
+        }
+    }
+
     fun nouvelle(liste: Boolean) {
         val n = Note(
             nouvelId("n"), repo.uid, moi.id, liste = liste, creeLe = System.currentTimeMillis(),
@@ -176,12 +212,14 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
         }
         Screen.Dictee -> DicteeScreen(
             onTerminer = { t ->
-                // Enregistrée tout de suite : rien ne se perd si on quitte l'appli
-                val n = Note(nouvelId("n"), repo.uid, moi.id, texte = t, creeLe = System.currentTimeMillis())
-                repo.creer(n)
-                screen = Screen.Edition(n, false, dictee = true)
+                val cmd = comprendre(t)
+                if (cmd.instruction) screen = Screen.Apercu(cmd, t) else noteDictee(cmd.texte)
             },
             onAnnuler = { screen = Screen.Accueil },
+        )
+        is Screen.Apercu -> ApercuScreen(
+            s.cmd, if (s.cmd.type == Commande.Type.AJOUT) trouverListe(state.actives, s.cmd.cible) else null, moi,
+            onCreer = { executer(s.cmd) }, onSimple = { noteDictee(mettreEnForme(s.brut)) }, onAnnuler = { screen = Screen.Accueil },
         )
         Screen.Reglages -> ReglagesScreen(
             moi, upd, state.corbeille.size, repo.widgetPrivees, { repo.widgetPrivees = it },

@@ -277,4 +277,17 @@ class EcransTest {
         r.mainClock.advanceTimeBy(15000); r.waitForIdle()
         assertEquals("acheter du pin", serveur!!.texte)
     }
+
+    @Test fun assistantNouvelleListe() {
+        montrer { ApercuScreen(comprendre("Fais une liste de courses avec pain, lait et six œufs, mets-la en jaune et partage-la avec Cindy"), null, Who.THOMAS, {}, {}, {}) }
+        r.onNodeWithText("Courses").assertExists(); r.onNodeWithText("Partagée avec Cindy").assertExists(); r.onNodeWithText("Créer").assertExists()
+        photo("25-assistant-liste")
+    }
+
+    @Test fun assistantAjout() {
+        val cmd = comprendre("Ajoute du café et des yaourts à la liste de courses")
+        montrer { ApercuScreen(cmd, trouverListe(notes, cmd.cible), Who.THOMAS, {}, {}, {}) }
+        r.onNodeWithText("Ajouter").assertExists(); r.onNodeWithText("Yaourts").assertExists()
+        photo("26-assistant-ajout")
+    }
 }

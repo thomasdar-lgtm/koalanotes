@@ -250,7 +250,13 @@ fun DicteeVue(
     val defile = rememberScrollState()
     LaunchedEffect(defile.maxValue) { defile.animateScrollTo(defile.maxValue) }
     Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(defile)) {
-        if (texte.isBlank() && partiel.isBlank()) Text(if (ecoute) "Parle, j'écris…" else "Touche le micro pour parler.", color = Doux, fontSize = 22.sp)
+        if (texte.isBlank() && partiel.isBlank()) Column {
+            Text(if (ecoute) "Parle, j'écris…" else "Touche le micro pour parler.", color = Doux, fontSize = 22.sp)
+            Text(
+                "Tu peux aussi donner des ordres :\n« Fais une liste de courses avec du pain et du lait »\n« Ajoute du café à la liste de courses »\n« Nouvelle note, titre garage. Appeler pour la révision »\n« Ouvre les guillemets… ferme les guillemets », « à la ligne »\n« Mets-la en jaune », « partage-la avec Cindy »",
+                color = Doux.copy(alpha = 0.8f), fontSize = 15.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 18.dp),
+            )
+        }
         else Text(
             buildAnnotatedString {
                 append(texte)
