@@ -136,7 +136,7 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
         val cible = if (cmd.type == Commande.Type.AJOUT) trouverListe(state.actives, cmd.cible) else null
         when {
             cible != null -> {
-                var a = cible
+                var a: Note = cible
                 cmd.items.forEach { a = ajouterItem(a, it).first }
                 // Seule la personne qui a créé la note peut changer son partage
                 a = a.copy(couleur = cmd.couleur ?: a.couleur, epingle = a.epingle || cmd.epingle, partage = if (cible.owner == repo.uid) a.partage || cmd.partage else a.partage)
