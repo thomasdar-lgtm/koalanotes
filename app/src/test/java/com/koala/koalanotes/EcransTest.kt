@@ -359,4 +359,15 @@ class EcransTest {
         photo("31-photo-lue")
         val l = ajouterTexte(notes[1], p); assertEquals(listOf("Lait", "Pain", "Beurre"), l.items.takeLast(3).map { it.texte })
     }
+
+    @Test fun coursesParRayon() {
+        val c = Note("r", "T", "thomas", "Courses", liste = true, majLe = 1, items = listOf("Lessive", "Pain", "Tomates", "Cadeau pour Mamie", "Lait", "Pommes", "Jambon", "Yaourts")
+            .mapIndexed { k, t -> Item("i$k", t, ordre = k + 1.0) })
+        editeur(c, false)
+        photo("32-avant-rayons")
+        r.onNodeWithText("Ranger par rayon").performClick(); r.mainClock.advanceTimeBy(1000); r.waitForIdle()
+        photo("33-rayons")
+        r.onNodeWithText("Fruits et légumes").assertExists(); r.onNodeWithText("Autres").assertExists()
+        assertEquals(listOf("Tomates", "Pommes", "Pain", "Jambon", "Lait", "Yaourts", "Lessive", "Cadeau pour Mamie"), serveur!!.aFaire.map { it.texte })
+    }
 }

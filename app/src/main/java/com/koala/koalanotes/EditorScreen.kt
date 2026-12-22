@@ -412,7 +412,18 @@ private fun ListeEditable(n: Note, onNote: (Note) -> Unit, focusId: String?, col
             if (s == 0) ajouter()
         }
     } else {
-        Reordonnable(n.aFaire, deplacer) { it, p -> ligne(it, p) }
+        val groupes = remember(n.aFaire) { groupesRayon(n.aFaire) }
+        if (groupes != null) groupes.forEach { (r, l) ->
+            Text(RAYONS[r], color = Doux, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp, top = 12.dp, bottom = 2.dp))
+            Reordonnable(l, deplacer) { it, p -> ligne(it, p) }
+        } else {
+            if (rangeable(n.aFaire)) Row(
+                Modifier.padding(start = 4.dp, bottom = 6.dp).clip(CircleShape).background(Voile).border(1.dp, Trait, CircleShape)
+                    .clickable { onNote(rangerParRayon(n)) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { Text("Ranger par rayon", color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+            Reordonnable(n.aFaire, deplacer) { it, p -> ligne(it, p) }
+        }
         ajouter()
     }
     if (!n.suivi && n.faits.isNotEmpty()) {
