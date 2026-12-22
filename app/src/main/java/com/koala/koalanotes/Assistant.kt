@@ -5,6 +5,8 @@ data class Commande(
     val type: Type, val titre: String = "", val texte: String = "", val items: List<String> = emptyList(),
     /** Pour un ajout : le nom de la liste visée. */
     val cible: String = "", val couleur: Int? = null, val partage: Boolean = false, val epingle: Boolean = false,
+    /** Compris par l'IA du téléphone plutôt que par les phrases-clés. */
+    val ia: Boolean = false,
 ) {
     enum class Type { NOTE, LISTE, AJOUT }
     /** Vrai s'il y avait une vraie instruction : on montre alors ce qui a été compris avant de créer. */
@@ -18,7 +20,7 @@ private fun rx(s: String) = Regex(s.replace("‹", AV).replace("›", AP), setOf
 
 fun majuscule(s: String) = s.trim().replaceFirstChar { it.titlecase() }
 
-private val COULEURS = mapOf("jaune" to 1, "orange" to 2, "rouge" to 3, "rose" to 4, "violet" to 5, "violette" to 5, "mauve" to 5, "bleu" to 6, "bleue" to 6, "vert" to 7, "verte" to 7)
+internal val COULEURS = mapOf("jaune" to 1, "orange" to 2, "rouge" to 3, "rose" to 4, "violet" to 5, "violette" to 5, "mauve" to 5, "bleu" to 6, "bleue" to 6, "vert" to 7, "verte" to 7)
 private const val COUL = "jaune|orange|rouge|rose|violette|violet|mauve|bleue|bleu|verte|vert"
 private const val LIEN = "[\\s,;.]*(?:‹et›\\s+)?"
 private const val QUI = "\\s+avec\\s+[\\p{L}-]+"

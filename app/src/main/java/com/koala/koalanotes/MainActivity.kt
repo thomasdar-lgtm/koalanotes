@@ -45,6 +45,7 @@ sealed interface Screen {
     data class Edition(val note: Note, val nouvelle: Boolean, val dictee: Boolean = false) : Screen
     data object Dictee : Screen
     data class Apercu(val cmd: Commande, val brut: String) : Screen
+    data class Reflexion(val brut: String, val regles: Commande) : Screen
     data object Reglages : Screen
     data object Corbeille : Screen
 }
@@ -213,10 +214,21 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit) 
         Screen.Dictee -> DicteeScreen(
             onTerminer = { t ->
                 val cmd = comprendre(t)
-                if (cmd.instruction) screen = Screen.Apercu(cmd, t) else noteDictee(cmd.texte)
+                when {
+                    (!cmd.instruction || aDetailler(cmd)) && t.length < 600 -> screen = Screen.Reflexion(t, cmd)
+                    cmd.instruction -> screen = Screen.Apercu(cmd, t)
+                    else -> noteDictee(cmd.texte)
+                }
             },
             onAnnuler = { screen = Screen.Accueil },
         )
+        is Screen.Reflexion -> {
+            LaunchedEffect(s) {
+                val r = choisir(s.regles, AssistantIA.comprendre(s.brut))
+                if (screen == s) { if (r.instruction) screen = Screen.Apercu(r, s.brut) else noteDictee(r.texte) }
+            }
+            ReflexionVue()
+        }
         is Screen.Apercu -> ApercuScreen(
             s.cmd, if (s.cmd.type == Commande.Type.AJOUT) trouverListe(state.actives, s.cmd.cible) else null, moi,
             onCreer = { executer(s.cmd) }, onSimple = { noteDictee(mettreEnForme(s.brut)) }, onAnnuler = { screen = Screen.Accueil },

@@ -52,7 +52,7 @@ fun ApercuScreen(cmd: Commande, cible: Note?, moi: Who, onCreer: () -> Unit, onS
     val couleur = cmd.couleur ?: if (cible != null && ajout) cible.couleur else 0
     Column(Modifier.fillMaxSize().fondAppli().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Text("J'ai compris", color = Encre, fontFamily = Titres, fontWeight = FontWeight.Black, fontSize = 26.sp)
-        Text("Vérifie avant de valider.", color = Doux, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp, bottom = 16.dp))
+        Text(if (cmd.ia) "Compris par l'IA du téléphone : vérifie avant de valider." else "Vérifie avant de valider.", color = Doux, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp, bottom = 16.dp))
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(pinceauNote(couleur))
@@ -111,3 +111,14 @@ private fun Marqueur(contenu: @Composable RowScope.() -> Unit) = Row(
     Modifier.clip(CircleShape).background(Voile).border(1.dp, Trait, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically, content = contenu,
 )
+
+/** Pendant que l'IA lit la dictée. */
+@Composable
+fun ReflexionVue() = Column(
+    Modifier.fillMaxSize().fondAppli().safeDrawingPadding(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.logo), null, Modifier.size(120.dp))
+    Spacer(Modifier.height(20.dp))
+    androidx.compose.material3.CircularProgressIndicator(color = Jaune, strokeWidth = 3.dp, modifier = Modifier.size(34.dp))
+    Text("Je réfléchis…", color = Encre, fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 16.dp))
+}

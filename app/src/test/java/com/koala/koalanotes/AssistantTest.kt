@@ -52,4 +52,42 @@ class AssistantTest {
         val l = listOf(Note("1", "u", titre = "Cadeaux", liste = true), Note("2", "u", titre = "Courses", liste = true), Note("3", "u", titre = "Courses", texte = "x"))
         assertEquals("2", trouverListe(l, "course")?.id); assertEquals("1", trouverListe(l, "cadeaux de Noël")?.id); assertNull(trouverListe(l, "bricolage"))
     }
+
+    private val J = """{"type":"%s","titre":"%s","elements":[%s],"cible":"%s","texte":"%s","couleur":"%s","partage":%s,"epingle":false}"""
+    private fun j(type: String, titre: String = "", el: String = "", cible: String = "", texte: String = "", couleur: String = "", partage: Boolean = false) =
+        J.format(type, titre, el, cible, texte, couleur, partage)
+
+    @Test fun iaListeLibre() {
+        val d = "pense à prendre du pain et des piles en rentrant"
+        val a = interpreterIA("```json\n" + j("liste", "À prendre", "\"pain\",\"piles\",\"chocolat\"") + "\n```", d)!!
+        assertEquals(Commande.Type.LISTE, a.type); assertEquals(listOf("Pain", "Piles"), a.items); assertTrue(a.ia)
+        assertNull(interpreterIA(j("liste", "X", "\"chocolat\""), d))
+        assertNull(interpreterIA("je ne sais pas", d))
+    }
+
+    @Test fun iaAjoutEtOptionsInventees() {
+        val d = "faudra racheter de la lessive pour les courses"
+        val a = interpreterIA(j("ajout", el = "\"lessive\"", cible = "courses", partage = true), d)!!
+        assertEquals("courses", a.cible); assertFalse(a.partage)
+        assertNull(interpreterIA(j("ajout", el = "\"lessive\"", cible = "bricolage"), d))
+    }
+
+    @Test fun iaNote() {
+        val d = "rendez-vous chez le dentiste jeudi à 15h mets ça en rouge"
+        val a = interpreterIA(j("note", "Dentiste", texte = "Rendez-vous chez le dentiste jeudi à 15h", couleur = "rouge"), d)!!
+        assertEquals(3, a.couleur); assertEquals("", a.titre); assertEquals("Rendez-vous chez le dentiste jeudi à 15h", a.texte)
+        val b = interpreterIA(j("note", texte = "Une phrase inventée de toutes pièces"), d)!!
+        assertEquals(mettreEnForme(d), b.texte)
+    }
+
+    @Test fun choixEntreReglesEtIA() {
+        val regle = comprendre("Liste de courses avec tomates oignons poivrons")
+        assertTrue(aDetailler(regle))
+        val ia = Commande(Commande.Type.LISTE, "Courses", items = listOf("Tomates", "Oignons", "Poivrons"), ia = true)
+        assertEquals(listOf("Tomates", "Oignons", "Poivrons"), choisir(regle, ia).items)
+        val simple = comprendre("Penser à rappeler le garage")
+        assertSame(simple, choisir(simple, null)); assertSame(simple, choisir(simple, Commande(Commande.Type.NOTE, texte = "x", ia = true)))
+        val claire = comprendre("Fais une liste de courses avec pain et lait")
+        assertSame(claire, choisir(claire, ia))
+    }
 }
