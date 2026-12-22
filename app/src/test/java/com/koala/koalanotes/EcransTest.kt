@@ -319,6 +319,7 @@ class EcransTest {
 
     @Test fun uneFrappeSAnnuleDUnCoup() {
         editeur(notes[3], false)
+        r.onNodeWithTag("zone").performTouchInput { click(bottomCenter - androidx.compose.ui.geometry.Offset(0f, 20f)) }
         r.onNodeWithTag("texte").performTextInput(" et")
         r.onNodeWithTag("texte").performTextInput(" Maman")
         r.mainClock.advanceTimeBy(1000); r.waitForIdle()
