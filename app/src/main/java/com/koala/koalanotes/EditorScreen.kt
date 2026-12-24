@@ -152,7 +152,8 @@ fun EditorScreen(
             val f = fusion(base, n, d)
             base = d
             // Changement venu de l'autre téléphone : l'historique ne permettrait plus d'annuler proprement
-            if (f != n) { historique.clear(); ignorer = true; n = f }
+            // (le simple retour de notre propre enregistrement, qui ne change que la date, ne compte pas)
+            if (f != n) { if (f.copy(majLe = n.majLe) != n) historique.clear(); ignorer = true; n = f }
         } else if (vue && !jetee) {
             jetee = true
             toast(ctx, "Cette note n'est plus disponible")
