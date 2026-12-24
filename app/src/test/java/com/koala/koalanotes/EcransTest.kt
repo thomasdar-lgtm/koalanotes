@@ -63,7 +63,7 @@ class EcransTest {
         montrer {
             if (ouvert) EditorScreen(
                 depart, nouvelle, serveur, Who.THOMAS, true, listOf("Noël", "maison"),
-                { creations++; serveur = it }, { _, b -> serveur = b }, { serveur = null }, {}, { ouvert = false },
+                { creations++; serveur = it }, { _, b -> serveur = b.copy(majLe = b.majLe + 1) }, { serveur = null }, {}, { ouvert = false },
             )
         }
     }
