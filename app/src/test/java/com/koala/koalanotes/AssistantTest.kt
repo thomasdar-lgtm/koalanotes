@@ -1,6 +1,8 @@
 package com.koala.koalanotes
 
 import org.junit.Assert.*
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -94,5 +96,15 @@ class AssistantTest {
         assertSame(simple, choisir(simple, null)); assertSame(simple, choisir(simple, Commande(Commande.Type.NOTE, texte = "x", ia = true)))
         val claire = comprendre("Fais une liste de courses avec pain et lait")
         assertSame(claire, choisir(claire, ia))
+    }
+
+    @Test fun lIANeSertQueSiCaRessembleAUneCommande() {
+        listOf("Penser à rappeler le garage demain matin", "Le code du portail c'est 1234", "Acheter du pain en rentrant", "Liquide de frein à vérifier")
+            .forEach { assertFalse(it, ressembleACommande(it)) }
+        listOf("Fais-moi une liste pour le bricolage", "Euh crée une note rouge", "Rajoute du lait aux courses", "Je voudrais une liste de choses à faire", "Mets ça dans une note épinglée")
+            .forEach { assertTrue(it, ressembleACommande(it)) }
+        val c = comprendre("Fais une liste de courses avec des pommes de terre, du lait")
+        assertFalse(c.items.toString(), aDetailler(c))
+        assertTrue(aDetailler(comprendre("Fais une liste de courses lait pain beurre")))
     }
 }

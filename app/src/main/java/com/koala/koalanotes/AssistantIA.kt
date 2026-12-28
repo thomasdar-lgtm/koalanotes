@@ -13,7 +13,20 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** Faut-il demander à l'IA ? Pour une note sans ordre, ou une liste dont les articles n'ont pas été séparés. */
-fun aDetailler(c: Commande) = c.type != Commande.Type.NOTE && c.items.any { it.trim().split(Regex("\\s+")).size >= 3 }
+private val PETITS_MOTS = setOf("de", "des", "du", "la", "le", "les", "un", "une", "d", "l", "au", "aux", "a", "et", "en", "pour")
+
+/** Un article de 3 mots ou plus (sans compter « de », « des »…) cache peut-être plusieurs articles collés. */
+fun aDetailler(c: Commande) = c.type != Commande.Type.NOTE &&
+    c.items.any { i -> normal(i).split(Regex("[^\\p{L}\\p{N}]+")).count { it.isNotEmpty() && it !in PETITS_MOTS } >= 3 }
+
+private val VERBES = Regex("^(fais|fait|faire|faites|cree|creer|creez|ajoute|ajouter|rajoute|rajouter|mets|met|mettre|ecris|ecrire|note|noter|prends|prendre|enregistre|enregistrer|commence|nouvelle|nouveau|liste|une liste|une note|ouvre|range|epingle|partage)\\b")
+
+/** Vrai si la dictée commence comme une commande : sinon, c'est une simple note et l'IA n'est pas utile. */
+fun ressembleACommande(t: String): Boolean {
+    val n = normal(t).replace(Regex("[^\\p{L}\\p{N}' ]"), " ").trim()
+        .replace(Regex("^(alors|euh|bon|ok|okay|stp|s'il te plait|peux-tu|peux tu|tu peux|je veux|je voudrais|j'aimerais)\\s+"), "")
+    return VERBES.containsMatchIn(n)
+}
 
 /** Les phrases-clés passent en premier ; l'IA complète quand elles n'ont rien trouvé. */
 fun choisir(regles: Commande, ia: Commande?): Commande = when {
@@ -86,7 +99,7 @@ object AssistantIA {
 
     suspend fun comprendre(dicte: String): Commande? = try {
         when (modele.checkStatus()) {
-            FeatureStatus.AVAILABLE -> withTimeoutOrNull(20_000) {
+            FeatureStatus.AVAILABLE -> withTimeoutOrNull(8_000) {
                 val r = modele.generateContent(generateContentRequest(TextPart(consigne(dicte))) {
                     temperature = 0f
                     topK = 1

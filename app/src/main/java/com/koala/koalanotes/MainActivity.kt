@@ -257,7 +257,7 @@ fun App(repo: Repo, demande: Pair<String, String>?, onDemandeFaite: () -> Unit, 
             onTerminer = { t ->
                 val cmd = comprendre(t)
                 when {
-                    (!cmd.instruction || aDetailler(cmd)) && t.length < 600 -> screen = Screen.Reflexion(t, cmd)
+                    (if (cmd.instruction) aDetailler(cmd) else ressembleACommande(t)) && t.length < 600 -> screen = Screen.Reflexion(t, cmd)
                     cmd.instruction -> screen = Screen.Apercu(cmd, t)
                     else -> noteDictee(cmd.texte)
                 }
